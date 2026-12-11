@@ -1,18 +1,29 @@
-/* Catppuccin Latte, kept quiet: ink and paper, with color where it carries meaning. Light only. */
+/* Catppuccin Latte, kept quiet: ink and paper, with color where it carries meaning. Light only.
+   To restyle, edit the roles. To swap palettes, edit the palette. The rest follows. */
+
+/* Palette */
 .theme-light,
 .theme-dark {
   --rosewater: #dc8a78;
-  --pink: #ea76cb;
-  --mauve: #8839ef;
-  --red: #d20f39;
+  --pink-rgb: 234, 118, 203;
+  --pink: rgb(var(--pink-rgb));
+  --mauve-rgb: 136, 57, 239;
+  --mauve: rgb(var(--mauve-rgb));
+  --red-rgb: 210, 15, 57;
+  --red: rgb(var(--red-rgb));
   --maroon: #e64553;
-  --peach: #fe640b;
-  --yellow: #df8e1d;
-  --green: #40a02b;
-  --teal: #179299;
+  --peach-rgb: 254, 100, 11;
+  --peach: rgb(var(--peach-rgb));
+  --yellow-rgb: 223, 142, 29;
+  --yellow: rgb(var(--yellow-rgb));
+  --green-rgb: 64, 160, 43;
+  --green: rgb(var(--green-rgb));
+  --teal-rgb: 23, 146, 153;
+  --teal: rgb(var(--teal-rgb));
   --sky: #04a5e5;
   --sapphire: #209fb5;
-  --blue: #1e66f5;
+  --blue-rgb: 30, 102, 245;
+  --blue: rgb(var(--blue-rgb));
   --lavender: #7287fd;
   --text: #4c4f69;
   --subtext1: #5c5f77;
@@ -25,27 +36,53 @@
   --base: #eff1f5;
   --mantle: #e6e9ef;
   --crust: #dce0e8;
+}
+
+/* Roles */
+.theme-light,
+.theme-dark {
   --accent: var(--lavender);
+  /* The accent again as hue, saturation and lightness, which Obsidian needs for transparency. */
+  --accent-h: 231;
+  --accent-s: 97%;
+  --accent-l: 72%;
   --accent-wash: color-mix(in srgb, var(--accent) 15%, var(--base));
 
+  --heading: var(--accent);
+  --bold: var(--accent);
+  --italic: var(--green);
+  --link: var(--accent);
+  --tag: var(--accent);
+  --marker: var(--accent);
+  --inline-code: var(--green);
+  --quote: var(--rosewater);
+  --quote-line: var(--accent);
+  --mark: color-mix(in srgb, var(--yellow) 28%, transparent);
+  --highlight: var(--accent);
+  --highlight-text: var(--base);
+}
+
+/* Obsidian */
+.theme-light,
+.theme-dark {
   color-scheme: light;
 
   --color-red: var(--red);
-  --color-red-rgb: 210, 15, 57;
+  --color-red-rgb: var(--red-rgb);
   --color-orange: var(--peach);
-  --color-orange-rgb: 254, 100, 11;
+  --color-orange-rgb: var(--peach-rgb);
   --color-yellow: var(--yellow);
-  --color-yellow-rgb: 223, 142, 29;
+  --color-yellow-rgb: var(--yellow-rgb);
   --color-green: var(--green);
-  --color-green-rgb: 64, 160, 43;
+  --color-green-rgb: var(--green-rgb);
   --color-cyan: var(--teal);
-  --color-cyan-rgb: 23, 146, 153;
+  --color-cyan-rgb: var(--teal-rgb);
   --color-blue: var(--blue);
-  --color-blue-rgb: 30, 102, 245;
+  --color-blue-rgb: var(--blue-rgb);
   --color-purple: var(--mauve);
-  --color-purple-rgb: 136, 57, 239;
+  --color-purple-rgb: var(--mauve-rgb);
   --color-pink: var(--pink);
-  --color-pink-rgb: 234, 118, 203;
+  --color-pink-rgb: var(--pink-rgb);
   --color-base-00: var(--base);
   --color-base-05: var(--base);
   --color-base-10: var(--mantle);
@@ -58,9 +95,6 @@
   --color-base-60: var(--overlay1);
   --color-base-70: var(--subtext0);
   --color-base-100: var(--text);
-  --accent-h: 231;
-  --accent-s: 97%;
-  --accent-l: 72%;
   --color-accent: var(--accent);
   --color-accent-1: var(--accent);
   --color-accent-2: var(--accent);
@@ -89,47 +123,47 @@
   --text-accent-hover: var(--accent);
   --text-on-accent: var(--base);
   --text-selection: color-mix(in srgb, var(--accent) 18%, transparent);
-  --text-highlight-bg: color-mix(in srgb, var(--yellow) 28%, transparent);
+  --text-highlight-bg: var(--mark);
   --interactive-accent: var(--accent);
   --interactive-accent-hover: color-mix(in srgb, var(--accent) 88%, var(--text));
   --caret-color: var(--accent);
 
   /* Sidebars */
   --nav-item-color: var(--text);
-  --nav-item-color-hover: var(--base);
-  --nav-item-color-active: var(--base);
-  --nav-item-color-selected: var(--base);
-  --nav-item-background-hover: var(--accent);
-  --nav-item-background-active: var(--accent);
-  --nav-item-background-selected: var(--accent);
+  --nav-item-color-hover: var(--highlight-text);
+  --nav-item-color-active: var(--highlight-text);
+  --nav-item-color-selected: var(--highlight-text);
+  --nav-item-background-hover: var(--highlight);
+  --nav-item-background-active: var(--highlight);
+  --nav-item-background-selected: var(--highlight);
   --icon-color-active: var(--accent);
   --icon-color-focused: var(--accent);
 
   /* Notes */
   --inline-title-color: var(--text);
-  --h1-color: var(--accent);
-  --h2-color: var(--accent);
-  --h3-color: var(--accent);
-  --h4-color: var(--accent);
-  --h5-color: var(--accent);
-  --h6-color: var(--accent);
-  --bold-color: var(--accent);
-  --italic-color: var(--green);
-  --link-color: var(--accent);
-  --link-color-hover: var(--accent);
-  --link-external-color: var(--accent);
-  --link-external-color-hover: var(--accent);
-  --link-unresolved-color: var(--accent);
-  --list-marker-color: var(--accent);
-  --list-marker-color-hover: var(--accent);
-  --list-marker-color-collapsed: var(--accent);
-  --checkbox-color: var(--accent);
-  --checkbox-color-hover: var(--accent);
+  --h1-color: var(--heading);
+  --h2-color: var(--heading);
+  --h3-color: var(--heading);
+  --h4-color: var(--heading);
+  --h5-color: var(--heading);
+  --h6-color: var(--heading);
+  --bold-color: var(--bold);
+  --italic-color: var(--italic);
+  --link-color: var(--link);
+  --link-color-hover: var(--link);
+  --link-external-color: var(--link);
+  --link-external-color-hover: var(--link);
+  --link-unresolved-color: var(--link);
+  --list-marker-color: var(--marker);
+  --list-marker-color-hover: var(--marker);
+  --list-marker-color-collapsed: var(--marker);
+  --checkbox-color: var(--marker);
+  --checkbox-color-hover: var(--marker);
   --checklist-done-color: var(--subtext0);
-  --blockquote-color: var(--rosewater);
-  --blockquote-border-color: var(--accent);
-  --tag-color: var(--accent);
-  --tag-color-hover: var(--accent);
+  --blockquote-color: var(--quote);
+  --blockquote-border-color: var(--quote-line);
+  --tag-color: var(--tag);
+  --tag-color-hover: var(--tag);
   --tag-background: var(--accent-wash);
   --tag-background-hover: var(--accent-wash);
   --hr-color: var(--surface0);
@@ -151,7 +185,7 @@
 
 .markdown-rendered :not(pre) > code,
 .cm-s-obsidian span.cm-inline-code {
-  color: var(--green);
+  color: var(--inline-code);
   background-color: transparent;
 }
 
@@ -169,10 +203,10 @@
 
 /* Icons and counts inside a highlighted sidebar row follow its text. */
 .tree-item-self:is(.is-active, .is-selected, .is-clickable:hover) {
-  --icon-color: var(--base);
-  --nav-collapse-icon-color: var(--base);
-  --nav-collapse-icon-color-collapsed: var(--base);
-  --nav-tag-color: var(--base);
+  --icon-color: var(--highlight-text);
+  --nav-collapse-icon-color: var(--highlight-text);
+  --nav-collapse-icon-color-collapsed: var(--highlight-text);
+  --nav-tag-color: var(--highlight-text);
 }
 
 .nav-files-container .tree-item-self.has-focus {
@@ -182,4 +216,24 @@
 body:not(.is-grabbing) .nav-files-container .tree-item-self.is-clickable:hover {
   color: var(--nav-item-color-hover);
   background-color: var(--nav-item-background-hover);
+}
+
+.nav-folder-title-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-folder-title-content::before {
+  --folder: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>');
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--folder) center / contain no-repeat;
+}
+
+.is-collapsed > .nav-folder-title > .nav-folder-title-content::before {
+  --folder: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>');
 }

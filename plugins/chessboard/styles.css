@@ -1,0 +1,72 @@
+.botre-chess {
+  --square-light: var(--background-primary);
+  --square-dark: color-mix(in srgb, var(--interactive-accent) 30%, var(--background-primary));
+  width: min(100%, 380px);
+  border-radius: var(--radius-m);
+}
+
+.botre-chess > svg {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-m);
+  box-shadow: 0 0 0 1px var(--background-modifier-border);
+}
+
+.botre-chess .light {
+  fill: var(--square-light);
+}
+
+.botre-chess .dark {
+  fill: var(--square-dark);
+}
+
+.botre-chess .last {
+  fill: var(--color-yellow);
+  opacity: 0.42;
+}
+
+.botre-chess .mark {
+  fill: var(--color-green);
+  opacity: 0.45;
+}
+
+.botre-chess .arrow {
+  fill: var(--color-green);
+  opacity: 0.82;
+}
+
+.botre-chess .coord {
+  font: 600 8px var(--font-interface);
+}
+
+.botre-chess .coord {
+  fill: var(--text-muted);
+}
+
+.botre-chess-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+}
+
+.botre-chess-move {
+  flex: 1;
+  padding-inline: 8px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.botre-chess-tool {
+  opacity: 0;
+}
+
+.botre-chess:is(:hover, :focus-within) .botre-chess-tool {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .botre-chess-tool {
+    opacity: 1;
+  }
+}

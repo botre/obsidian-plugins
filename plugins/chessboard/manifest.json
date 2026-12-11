@@ -1,0 +1,9 @@
+{
+  "id": "botre-chessboard",
+  "name": "Chessboard",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Chess positions and lines from code blocks.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

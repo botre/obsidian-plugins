@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-plugins",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@prinsss/dvi2html": "0.0.1",
+    "abcjs": "^6.7.3",
+    "buffer": "^6.0.3",
+    "chess.js": "^1.4.0",
+    "cm-chessboard": "^8.15.8",
+    "gemoji": "^8.1.0",
+    "node-tikzjax": "^1.0.5",
+    "plotly.js": "^4.3.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "check": "tsc && prettier --check . && node --test test/*.test.ts"
+  }
+}

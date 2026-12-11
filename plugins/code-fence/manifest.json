@@ -1,0 +1,9 @@
+{
+  "id": "botre-code-fence",
+  "name": "Code fence",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Labels code blocks when the cursor leaves them.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

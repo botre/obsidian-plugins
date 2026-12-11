@@ -1,0 +1,9 @@
+{
+  "id": "botre-music",
+  "name": "Music",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Engraved, playable scores from ABC notation.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,9 @@
+{
+  "id": "botre-reveal",
+  "name": "Reveal active file",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Adds a reveal button to the file explorer.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,9 @@
+{
+  "id": "botre-tikz",
+  "name": "TikZ",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "TikZ diagrams, compiled once and cached.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

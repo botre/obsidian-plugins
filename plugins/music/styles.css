@@ -1,0 +1,45 @@
+.botre-score {
+  position: relative;
+  max-width: 660px;
+  padding-left: 40px;
+  color: var(--text-normal);
+}
+
+.botre-score svg :is(path, text) {
+  fill: currentColor;
+}
+
+.botre-score [data-name="note"],
+.botre-score .abcjs-note {
+  cursor: pointer;
+}
+
+.botre-score .abcjs-note:hover path,
+.botre-score .botre-now path {
+  fill: var(--interactive-accent);
+}
+
+.botre-score .botre-score-play {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  translate: 0 -50%;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 50%;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.botre-score .botre-score-play:hover,
+.botre-score.is-playing > .botre-score-play {
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
+  border-color: transparent;
+}

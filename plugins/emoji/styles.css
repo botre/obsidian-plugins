@@ -1,0 +1,11 @@
+.botre-emoji {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.botre-emoji-char {
+  width: 1.5em;
+  font-size: 1.25em;
+  text-align: center;
+}

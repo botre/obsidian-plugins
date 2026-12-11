@@ -1,0 +1,9 @@
+{
+  "id": "botre-plotly",
+  "name": "Plotly",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Interactive charts from plotly code blocks.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

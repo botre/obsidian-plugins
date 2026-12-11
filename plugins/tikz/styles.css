@@ -1,0 +1,26 @@
+.botre-tikz svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.botre-tikz-loading {
+  height: 240px;
+  border-radius: var(--radius-m);
+  background: var(--background-primary-alt);
+  animation: botre-tikz 1s ease-in-out infinite alternate;
+}
+
+@keyframes botre-tikz {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botre-tikz-loading {
+    animation: none;
+  }
+}
