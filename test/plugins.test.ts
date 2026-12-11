@@ -20,7 +20,7 @@ test("every theme variable that is used is defined", () => {
   const theme = readFileSync("themes/Latte Ink/theme.css", "utf8");
   const defined = new Set([...theme.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
   for (const [, name] of theme.matchAll(/var\((--[\w-]+)\)/g))
-    assert.ok(defined.has(name) || name === "--font-text-size", name);
+    assert.ok(defined.has(name) || /^--(font-text-size|size-)/.test(name), name);
 });
 
 test("spacing comes from the scale", () => {

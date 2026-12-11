@@ -66,8 +66,8 @@
   --heading: var(--accent);
   --bold: var(--accent);
   --italic: var(--green);
-  --link: var(--accent);
-  --link-missing: var(--subtext0);
+  --link: var(--blue);
+  --link-missing: color-mix(in srgb, var(--link) 75%, var(--base));
   --tag: var(--accent);
   --marker: var(--accent);
   --inline-code: var(--green);
@@ -267,6 +267,11 @@ body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-s
 body:not(.is-grabbing) .nav-files-container .tree-item-self.is-clickable:hover {
   color: var(--nav-item-color-hover);
   background-color: var(--nav-item-background-hover);
+}
+
+.nav-files-container .tree-item-self {
+  align-items: center;
+  line-height: var(--size-4-4);
 }
 
 .nav-folder-title-content {
