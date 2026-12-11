@@ -6,22 +6,38 @@ import {
   type EditorPosition,
   type EditorSuggestContext,
 } from "obsidian";
-import entries from "virtual:emoji";
-import { byName, search, type Entry } from "./search";
+import { lazyEngine } from "../../shared/engine";
+import type * as Engine from "./engine";
+import type { Entry } from "./search";
 
 const QUERY = /(?:^|[\s([{>*_"'])(:([a-z0-9_+-]{2,}):?)$/i;
 
 export default class EmojiPlugin extends Plugin {
-  recent: string[] = [];
+  private engine = lazyEngine<typeof Engine>(this);
+  private recent: Promise<string[]> | undefined;
 
-  async onload() {
-    this.recent = ((await this.loadData()) as { recent?: string[] } | null)?.recent ?? [];
+  onload() {
     this.registerEditorSuggest(new EmojiSuggest(this.app, this));
   }
 
-  use(emoji: string) {
-    this.recent = [emoji, ...this.recent.filter((other) => other !== emoji)].slice(0, 40);
-    void this.saveData({ recent: this.recent });
+  private loadRecent = () => (this.recent ??= this.loadData().then((data) => data?.recent ?? []));
+
+  async search(query: string) {
+    const [engine, recent] = await Promise.all([this.engine(), this.loadRecent()]);
+    return engine.search(query, recent);
+  }
+
+  async byName(name: string) {
+    return (await this.engine()).byName(name);
+  }
+
+  async use(emoji: string) {
+    const recent = [emoji, ...(await this.loadRecent()).filter((other: string) => other !== emoji)].slice(
+      0,
+      40,
+    );
+    this.recent = Promise.resolve(recent);
+    await this.saveData({ recent });
   }
 }
 
@@ -39,23 +55,26 @@ class EmojiSuggest extends EditorSuggest<Entry> {
     const match = QUERY.exec(before);
     if (!match || isCode(editor, cursor.line, before)) return null;
     const start = { line: cursor.line, ch: cursor.ch - match[1].length };
-    if (match[1].endsWith(":")) {
-      const entry = byName(entries, match[2]);
-      if (entry) {
-        // Replacing inside a trigger check would re-enter the suggester.
-        queueMicrotask(() => {
-          if (editor.getRange(start, cursor) !== match[1]) return;
-          editor.replaceRange(entry[0], start, cursor);
-          this.plugin.use(entry[0]);
-        });
-      }
-      return null;
-    }
-    return { start, end: cursor, query: match[2] };
+    if (!match[1].endsWith(":")) return { start, end: cursor, query: match[2] };
+    void this.replace(editor, start, cursor, match[1], match[2]);
+    return null;
+  }
+
+  private async replace(
+    editor: Editor,
+    start: EditorPosition,
+    end: EditorPosition,
+    text: string,
+    name: string,
+  ) {
+    const entry = await this.plugin.byName(name);
+    if (!entry || editor.getRange(start, end) !== text) return;
+    editor.replaceRange(entry[0], start, end);
+    void this.plugin.use(entry[0]);
   }
 
   getSuggestions(context: EditorSuggestContext) {
-    return search(entries, context.query, this.plugin.recent);
+    return this.plugin.search(context.query);
   }
 
   renderSuggestion([emoji, names]: Entry, el: HTMLElement) {
@@ -69,7 +88,7 @@ class EmojiSuggest extends EditorSuggest<Entry> {
     const { editor, start, end } = this.context;
     editor.replaceRange(emoji, start, end);
     editor.setCursor({ line: start.line, ch: start.ch + emoji.length });
-    this.plugin.use(emoji);
+    void this.plugin.use(emoji);
     this.close();
   }
 }

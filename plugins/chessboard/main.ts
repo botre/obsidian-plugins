@@ -1,9 +1,11 @@
 import { Plugin } from "obsidian";
 import { registerBlock } from "../../shared/block";
-import { mountBoard } from "./board";
+import { lazyEngine } from "../../shared/engine";
+import type * as Engine from "./engine";
 
 export default class ChessboardPlugin extends Plugin {
   onload() {
-    registerBlock(this, "chessboard", (source, el) => mountBoard(el, source));
+    const engine = lazyEngine<typeof Engine>(this);
+    registerBlock(this, "chessboard", async (source, el) => (await engine()).mountBoard(el, source));
   }
 }

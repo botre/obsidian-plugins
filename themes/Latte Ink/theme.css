@@ -52,6 +52,7 @@
   --bold: var(--accent);
   --italic: var(--green);
   --link: var(--accent);
+  --link-missing: var(--subtext0);
   --tag: var(--accent);
   --marker: var(--accent);
   --inline-code: var(--green);
@@ -153,11 +154,15 @@
   --link-color-hover: var(--link);
   --link-external-color: var(--link);
   --link-external-color-hover: var(--link);
-  --link-unresolved-color: var(--link);
+  --link-unresolved-color: var(--link-missing);
   --link-unresolved-opacity: 1;
   --link-unresolved-filter: none;
-  --link-unresolved-decoration-style: dashed;
-  --link-unresolved-decoration-color: var(--link);
+  --link-unresolved-decoration-style: solid;
+  --link-unresolved-decoration-color: var(--link-missing);
+  --link-decoration: none;
+  --link-decoration-hover: underline;
+  --link-external-decoration: none;
+  --link-external-decoration-hover: underline;
   --list-marker-color: var(--marker);
   --list-marker-color-hover: var(--marker);
   --list-marker-color-collapsed: var(--marker);
