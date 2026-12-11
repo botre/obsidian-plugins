@@ -3,7 +3,7 @@
   "name": "Emoji",
   "version": "1.0.0",
   "minAppVersion": "1.9.0",
-  "description": "Emoji picker and shortcodes.",
+  "description": "Emoji and symbol picker and shortcodes.",
   "author": "Botre",
   "isDesktopOnly": false
 }

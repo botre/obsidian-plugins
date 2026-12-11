@@ -2,9 +2,9 @@ import { parseYaml, Plugin } from "obsidian";
 import { registerBlock } from "../../shared/block";
 import { lazyEngine } from "../../shared/engine";
 import { drawChart, type Spec } from "./chart";
-import { parsePlot, plotSpec } from "./plot";
+import { parsePlot, plotSpec } from "./formula";
 
-export default class PlotlyPlugin extends Plugin {
+export default class PlotPlugin extends Plugin {
   private engine = lazyEngine<{ default: any }>(this);
 
   onload() {

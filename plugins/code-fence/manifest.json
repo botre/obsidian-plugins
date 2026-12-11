@@ -3,7 +3,7 @@
   "name": "Code fence",
   "version": "1.0.0",
   "minAppVersion": "1.9.0",
-  "description": "Labels code blocks when the cursor leaves them.",
+  "description": "Labels and highlights code blocks, and turns pasted code into them.",
   "author": "Botre",
   "isDesktopOnly": false
 }
