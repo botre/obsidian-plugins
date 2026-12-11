@@ -209,8 +209,15 @@
   --nav-tag-color: var(--highlight-text);
 }
 
-.nav-files-container .tree-item-self.has-focus {
+/* The open file is already highlighted, so revealing it needs no flash or focus ring. */
+body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-self.is-active.has-focus {
   box-shadow: none;
+}
+
+.nav-files-container .tree-item-self.is-flashing {
+  color: var(--highlight-text);
+  background-color: var(--highlight) !important;
+  mix-blend-mode: normal;
 }
 
 body:not(.is-grabbing) .nav-files-container .tree-item-self.is-clickable:hover {
