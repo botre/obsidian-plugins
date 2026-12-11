@@ -1,11 +1,22 @@
 .botre-chess {
   --square-light: var(--background-primary);
   --square-dark: color-mix(in srgb, var(--interactive-accent) 30%, var(--background-primary));
-  width: min(100%, 380px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2) var(--size-4-4);
   border-radius: var(--radius-m);
 }
 
-.botre-chess > svg {
+.botre-chess [hidden] {
+  display: none;
+}
+
+.botre-chess-main {
+  flex: 0 1 380px;
+  min-width: min(100%, 240px);
+}
+
+.botre-chess-main > svg {
   display: block;
   width: 100%;
   border-radius: var(--radius-m);
@@ -30,9 +41,26 @@
   opacity: 0.45;
 }
 
+.botre-chess .picked {
+  fill: var(--interactive-accent);
+  opacity: 0.45;
+}
+
+.botre-chess .target {
+  fill: var(--text-normal);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.botre-chess .movable {
+  cursor: grab;
+  touch-action: none;
+}
+
 .botre-chess .arrow {
   fill: var(--color-green);
   opacity: 0.82;
+  pointer-events: none;
 }
 
 .botre-chess .coord {
@@ -50,11 +78,34 @@
   min-height: var(--size-4-8);
 }
 
-.botre-chess-move {
+.botre-chess-spacer {
   flex: 1;
-  padding-inline: var(--size-4-2);
+}
+
+.botre-chess-moves {
+  display: flex;
+  flex: 1 1 160px;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--size-2-1);
+}
+
+.botre-chess-moves button {
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
   color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
   font-variant-numeric: tabular-nums;
+}
+
+.botre-chess-moves button:hover {
+  background: var(--background-modifier-hover);
+}
+
+.botre-chess-moves button[aria-current] {
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
 }
 
 .botre-chess-tool {

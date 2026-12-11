@@ -317,14 +317,14 @@ body:not(.is-grabbing) .tree-item-self.is-clickable:hover {
   margin-block-start: var(--gap-heading);
 }
 
-/* A heading that opens a note already has the gap below the title. */
+/* A heading that opens a note gets the same gap above it as any other heading. */
 .cm-s-obsidian .cm-content > .cm-line.HyperMD-header:first-child,
 .cm-s-obsidian .cm-content > .metadata-container:first-child + .cm-line.HyperMD-header {
-  padding-top: 0;
+  padding-top: calc(var(--gap-heading) - var(--inline-title-margin-bottom));
 }
 
 .markdown-preview-sizer > .mod-header + div > :is(h1, h2, h3, h4, h5, h6) {
-  margin-block-start: 0;
+  margin-block-start: calc(var(--gap-heading) - var(--inline-title-margin-bottom));
 }
 
 /* Places where Obsidian uses the highlight's text color or background without the other. */

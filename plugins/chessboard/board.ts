@@ -1,7 +1,10 @@
 import sprite from "cm-chessboard/assets/pieces/standard.svg";
-import { parseBlock } from "./parse";
+import { legalMoves, parseBlock, playMove, type Step } from "./parse";
 
 const NS = "http://www.w3.org/2000/svg";
+const PLAY = '<path d="m6 4 14 8-14 8Z"/>';
+const PAUSE = '<path d="M8 5v14M16 5v14"/>';
+const PACE = 900;
 let pieces: Document | undefined;
 
 const svg = (name: string, attrs: Record<string, string | number>, parent?: Element) => {
@@ -17,16 +20,26 @@ const icon = (path: string) =>
 export function mountBoard(el: HTMLElement, source: string) {
   pieces ??= new DOMParser().parseFromString(sprite, "image/svg+xml");
   const block = parseBlock(source);
-  let at = block.steps.length - 1;
+  let line = block.steps;
+  let at = line.length - 1;
   let flipped = block.flipped;
+  let picked: string | undefined;
+  let dragged: Element | undefined;
+  let legal = new Map<string, Set<string>>();
+  let timer: number | undefined;
 
   const root = document.createElement("div");
   root.className = "botre-chess";
   root.tabIndex = 0;
-  const board = svg("svg", { viewBox: "0 0 320 320", role: "img" }, root);
+  const main = document.createElement("div");
+  main.className = "botre-chess-main";
+  const board = svg("svg", { viewBox: "0 0 320 320", role: "img" }, main) as SVGSVGElement;
+  const list = document.createElement("div");
+  list.className = "botre-chess-moves";
+  root.append(main, list);
   const bar = document.createElement("div");
   bar.className = "botre-chess-bar";
-  root.append(bar);
+  main.append(bar);
 
   const button = (label: string, path: string, action: () => void) => {
     const b = document.createElement("button");
@@ -38,21 +51,45 @@ export function mountBoard(el: HTMLElement, source: string) {
     return b;
   };
   const go = (to: number) => {
-    at = Math.max(0, Math.min(block.steps.length - 1, to));
+    at = Math.max(0, Math.min(line.length - 1, to));
+    picked = dragged = undefined;
     draw();
   };
-  const caption = document.createElement("span");
-  caption.className = "botre-chess-move";
-  const hasMoves = block.steps.length > 1;
-  const back: HTMLButtonElement[] = [];
-  const forward: HTMLButtonElement[] = [];
-  if (hasMoves) {
-    back.push(button("First move", '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>', () => go(0)));
-    back.push(button("Previous move", '<path d="m15 18-6-6 6-6"/>', () => go(at - 1)));
-    forward.push(button("Next move", '<path d="m9 18 6-6-6-6"/>', () => go(at + 1)));
-    forward.push(button("Last move", '<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>', () => go(Infinity)));
-  }
-  bar.append(caption);
+  const pause = () => {
+    window.clearInterval(timer);
+    timer = undefined;
+    playButton.innerHTML = icon(PLAY);
+    playButton.setAttribute("aria-label", "Play through");
+  };
+  const step = (to: number) => {
+    pause();
+    go(to);
+  };
+  const back = [
+    button("First move", '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>', () => step(0)),
+    button("Previous move", '<path d="m15 18-6-6 6-6"/>', () => step(at - 1)),
+  ];
+  const playButton = button("Play through", PLAY, () => {
+    if (timer !== undefined) return pause();
+    if (at === line.length - 1) go(0);
+    playButton.innerHTML = icon(PAUSE);
+    playButton.setAttribute("aria-label", "Pause");
+    timer = window.setInterval(() => {
+      go(at + 1);
+      if (at === line.length - 1) pause();
+    }, PACE);
+  });
+  const forward = [
+    button("Next move", '<path d="m9 18 6-6-6-6"/>', () => step(at + 1)),
+    button("Last move", '<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>', () => step(Infinity)),
+  ];
+  const reset = button("Back to the note", '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>', () => {
+    line = block.steps;
+    step(Infinity);
+  });
+  const spacer = document.createElement("span");
+  spacer.className = "botre-chess-spacer";
+  bar.append(spacer);
   button("Flip board", '<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/>', () => {
     flipped = !flipped;
     draw();
@@ -61,7 +98,7 @@ export function mountBoard(el: HTMLElement, source: string) {
     "Copy FEN",
     '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h10"/>',
     async () => {
-      await navigator.clipboard.writeText(block.steps[at].fen);
+      await navigator.clipboard.writeText(line[at].fen);
       copy.innerHTML = icon('<path d="M20 6 9 17l-5-5"/>');
       setTimeout(
         () =>
@@ -75,10 +112,10 @@ export function mountBoard(el: HTMLElement, source: string) {
   copy.classList.add("botre-chess-tool");
   root.addEventListener("keydown", (e) => {
     const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: Infinity }[e.key];
-    if (to === undefined || !hasMoves) return;
+    if (to === undefined || line.length === 1) return;
     e.preventDefault();
     e.stopPropagation();
-    go(to);
+    step(to);
   });
 
   const xy = (square: string) => {
@@ -87,8 +124,74 @@ export function mountBoard(el: HTMLElement, source: string) {
     return flipped ? [(7 - file) * 40, rank * 40] : [file * 40, (7 - rank) * 40];
   };
 
+  const squareAt = (e: PointerEvent) => {
+    const box = board.getBoundingClientRect();
+    const column = Math.floor(((e.clientX - box.left) / box.width) * 8);
+    const row = Math.floor(((e.clientY - box.top) / box.height) * 8);
+    if (column < 0 || column > 7 || row < 0 || row > 7) return undefined;
+    return flipped ? "hgfedcba"[column] + (row + 1) : "abcdefgh"[column] + (8 - row);
+  };
+  const move = (from: string, to: string) => {
+    const next = line[at + 1];
+    // A move that differs from the note starts a line of its own. Nothing is saved.
+    if (next?.from !== from || next.to !== to)
+      line = [...line.slice(0, at + 1), playMove(line[at].fen, from, to)];
+    step(at + 1);
+  };
+  board.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const square = squareAt(e);
+    if (!square) return;
+    pause();
+    if (picked && legal.get(picked)?.has(square)) return move(picked, square);
+    picked = legal.has(square) && square !== picked ? square : undefined;
+    draw();
+    if (!picked) return;
+    dragged = board.querySelector(`[data-square="${picked}"]`) ?? undefined;
+    if (dragged) board.append(dragged);
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener("pointermove", (e) => {
+    if (!dragged) return;
+    const box = board.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / box.width) * 320 - 20;
+    const y = ((e.clientY - box.top) / box.height) * 320 - 20;
+    dragged.setAttribute("transform", `translate(${x} ${y})`);
+  });
+  board.addEventListener("pointerup", (e) => {
+    if (!dragged || !picked) return;
+    dragged = undefined;
+    const square = squareAt(e);
+    if (square && legal.get(picked)?.has(square)) move(picked, square);
+    else draw();
+  });
+  board.addEventListener("pointercancel", () => {
+    picked = dragged = undefined;
+    draw();
+  });
+
+  function drawMoves() {
+    list.hidden = line.length === 1;
+    list.replaceChildren(
+      ...line.slice(1).map((step, i) => {
+        const item = document.createElement("button");
+        item.textContent = i === 0 || step.label.includes(". ") ? step.label : step.san!;
+        if (i + 1 === at) item.setAttribute("aria-current", "step");
+        item.onclick = () => {
+          pause();
+          go(i + 1);
+          // Drawing replaced the button, so the board keeps the focus for the arrow keys.
+          root.focus({ preventScroll: true });
+        };
+        return item;
+      }),
+    );
+  }
+
   function draw() {
-    const step = block.steps[at];
+    const step: Step = line[at];
+    const isNote = line === block.steps;
+    legal = legalMoves(step.fen);
     board.replaceChildren();
     board.setAttribute("aria-label", `Chess position ${step.fen}`);
     for (let r = 0; r < 8; r++)
@@ -97,10 +200,11 @@ export function mountBoard(el: HTMLElement, source: string) {
         const [x, y] = xy(name);
         const dark = (r + f) % 2 === 0;
         svg("rect", { x, y, width: 40, height: 40, class: dark ? "dark" : "light" }, board);
-        if (block.highlights.includes(name))
+        if (isNote && block.highlights.includes(name))
           svg("rect", { x, y, width: 40, height: 40, class: "mark" }, board);
         if (name === step.from || name === step.to)
           svg("rect", { x, y, width: 40, height: 40, class: "last" }, board);
+        if (name === picked) svg("rect", { x, y, width: 40, height: 40, class: "picked" }, board);
         const cls = "coord";
         if (x === 0) svg("text", { x: 2.5, y: y + 8.5, class: cls }, board).textContent = name[1];
         if (y === 280)
@@ -116,13 +220,15 @@ export function mountBoard(el: HTMLElement, source: string) {
             file += Number(c);
             continue;
           }
-          const [x, y] = xy("abcdefgh"[file++] + (8 - i));
+          const square = "abcdefgh"[file++] + (8 - i);
+          const [x, y] = xy(square);
           const id = (c === c.toUpperCase() ? "w" : "b") + c.toLowerCase();
-          const g = svg("g", { transform: `translate(${x} ${y})` }, board);
+          const g = svg("g", { transform: `translate(${x} ${y})`, "data-square": square }, board);
+          if (legal.has(square)) g.classList.add("movable");
           g.append(document.importNode(pieces!.getElementById(id)!, true));
         }
       });
-    for (const [from, to] of block.arrows) {
+    for (const [from, to] of isNote ? block.arrows : []) {
       const [x1, y1] = xy(from).map((n) => n + 20);
       const [x2, y2] = xy(to).map((n) => n + 20);
       const length = Math.hypot(x2 - x1, y2 - y1);
@@ -137,10 +243,18 @@ export function mountBoard(el: HTMLElement, source: string) {
         board,
       );
     }
-    caption.textContent = hasMoves ? step.label : "";
+    for (const square of (picked && legal.get(picked)) || []) {
+      const [x, y] = xy(square);
+      svg("circle", { cx: x + 20, cy: y + 20, r: 6, class: "target" }, board);
+    }
+    const hasMoves = line.length > 1;
+    for (const b of [...back, playButton, ...forward]) b.hidden = !hasMoves;
+    reset.hidden = isNote;
     back.forEach((b) => (b.disabled = at === 0));
-    forward.forEach((b) => (b.disabled = at === block.steps.length - 1));
+    forward.forEach((b) => (b.disabled = at === line.length - 1));
+    drawMoves();
   }
   draw();
   el.append(root);
+  return pause;
 }

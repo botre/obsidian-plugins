@@ -2,3 +2,32 @@
   width: 100%;
   font-family: var(--font-text);
 }
+
+/* Plotly puts the series name in a white box of its own. This joins it to the rest of the tooltip. */
+.botre-chart .hoverlayer .hovertext > rect {
+  fill: var(--background-secondary) !important;
+}
+
+.botre-chart .hoverlayer .hovertext > :is(rect, path) {
+  stroke: var(--background-secondary) !important;
+}
+
+.botre-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2) var(--size-4-6);
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+}
+
+.botre-knobs label {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.botre-knob-value {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+}

@@ -7,6 +7,7 @@ import {
   type EditorSuggestContext,
 } from "obsidian";
 import { lazyEngine } from "../../shared/engine";
+import { isFenced } from "../../shared/fence";
 import type * as Engine from "./engine";
 import type { Entry } from "./search";
 
@@ -95,9 +96,5 @@ class EmojiSuggest extends EditorSuggest<Entry> {
 
 function isCode(editor: Editor, line: number, before: string) {
   if ((before.match(/`/g)?.length ?? 0) % 2) return true;
-  if (!editor.getValue().includes("```")) return false;
-  // An open block has no closing fence yet, so count fences instead of pairing them.
-  let open = false;
-  for (let i = 0; i < line; i++) if (/^ {0,3}(```|~~~)/.test(editor.getLine(i))) open = !open;
-  return open;
+  return isFenced(editor.getValue().split("\n"), line);
 }

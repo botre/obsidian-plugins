@@ -1,8 +1,16 @@
 import { Plugin } from "obsidian";
 import { registerBlock } from "../../shared/block";
+import { explain, type Explanation } from "./explain";
 
 const ASSETS = ["core.dump.gz", "tex.wasm.gz", "tex_files.tar.gz"];
 const TIMEOUT = 30_000;
+
+/** TeX read the diagram and rejected it, as opposed to the plugin failing. */
+class TexError extends Error {
+  constructor(public log: string) {
+    super("TikZ could not compile this diagram");
+  }
+}
 
 interface Job {
   resolve(html: string): void;
@@ -23,12 +31,12 @@ export default class TikzPlugin extends Plugin {
   private path = (name: string) => `${this.manifest.dir}/${name}`;
 
   private async render(source: string, el: HTMLElement) {
-    const tex = source
+    const kept = source
       .replaceAll("&nbsp;", "")
       .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .join("\n");
+      .map((text, i) => ({ text: text.trim(), line: i + 1 }))
+      .filter(({ text }) => text);
+    const tex = kept.map(({ text }) => text).join("\n");
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tex));
     const hash = [...new Uint8Array(digest)]
       .slice(0, 12)
@@ -40,8 +48,23 @@ export default class TikzPlugin extends Plugin {
     if (await adapter.exists(cached)) svg = await adapter.read(cached);
     else {
       const skeleton = el.createDiv({ cls: "botre-tikz-loading" });
-      svg = clean(await this.compile(tex), hash);
-      skeleton.remove();
+      try {
+        svg = clean(await this.compile(tex), hash);
+      } catch (error) {
+        if (!(error instanceof TexError)) throw error;
+        showError(
+          el,
+          source,
+          explain(
+            source,
+            error.log,
+            kept.map(({ line }) => line),
+          ),
+        );
+        return;
+      } finally {
+        skeleton.remove();
+      }
       if (!(await adapter.exists(this.path("cache")))) await adapter.mkdir(this.path("cache"));
       await adapter.write(cached, svg);
     }
@@ -79,7 +102,7 @@ export default class TikzPlugin extends Plugin {
     worker.onmessage = ({ data }) => {
       const job = this.jobs.get(data.id);
       this.jobs.delete(data.id);
-      if (data.error) job?.reject(new Error(data.error));
+      if (data.error) job?.reject(data.log === undefined ? new Error(data.error) : new TexError(data.log));
       else job?.resolve(data.html);
     };
     worker.onerror = () => this.stop(new Error("TikZ stopped unexpectedly"));
@@ -111,6 +134,22 @@ export default class TikzPlugin extends Plugin {
       this.jobs.set(id, { resolve: done(resolve), reject: done(reject) });
       worker.postMessage({ id, source });
     });
+  }
+}
+
+function showError(el: HTMLElement, source: string, { what, hint, line, column, raw }: Explanation) {
+  const card = el.createDiv({ cls: "botre-tikz-error" });
+  card.createDiv({ cls: "botre-tikz-error-title", text: line ? `Line ${line}: ${what}` : what });
+  if (hint) card.createDiv({ text: hint });
+  if (line) {
+    const text = source.split("\n")[line - 1].replace(/\t/g, " ");
+    const pointer = column === undefined ? "" : `\n${" ".repeat(column)}^`;
+    card.createEl("pre", { text: text + pointer });
+  }
+  if (raw && raw !== hint) {
+    const details = card.createEl("details");
+    details.createEl("summary", { text: "What TeX said" });
+    details.createDiv({ text: raw });
   }
 }
 

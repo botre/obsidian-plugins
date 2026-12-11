@@ -1,0 +1,51 @@
+.botre-code-line {
+  display: block;
+}
+
+.botre-code-mark {
+  background-color: color-mix(in srgb, var(--interactive-accent) 16%, transparent) !important;
+  box-shadow: inset 3px 0 var(--interactive-accent);
+}
+
+.botre-code-ins {
+  background-color: color-mix(in srgb, var(--color-green) 16%, transparent) !important;
+  box-shadow: inset 3px 0 var(--color-green);
+}
+
+.botre-code-del {
+  background-color: color-mix(in srgb, var(--color-red) 14%, transparent) !important;
+  box-shadow: inset 3px 0 var(--color-red);
+}
+
+/* The colors reach the edges of the block, past its padding. */
+pre .botre-code-line {
+  margin-inline: calc(-1 * var(--size-4-4));
+  padding-inline: var(--size-4-4);
+}
+
+.botre-code-word {
+  background-color: color-mix(in srgb, var(--interactive-accent) 26%, transparent);
+  border-radius: var(--radius-s);
+}
+
+.botre-code-numbered::before {
+  display: inline-block;
+  min-width: 3ch;
+  margin-inline-end: var(--size-4-3);
+  color: var(--text-faint);
+  text-align: end;
+  content: attr(data-line);
+  user-select: none;
+}
+
+.botre-code-title::before {
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  content: attr(data-title);
+}
+
+pre.botre-code-title::before {
+  display: block;
+  margin-block-end: var(--size-4-2);
+}

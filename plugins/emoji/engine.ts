@@ -1,5 +1,8 @@
 import entries from "virtual:emoji";
-import { byName as find, search as rank } from "./search";
+import { byName as find, searchAll, withSynonyms } from "./search";
+import { SYMBOLS, SYNONYMS } from "./words";
 
-export const byName = (name: string) => find(entries, name);
-export const search = (query: string, recent: string[]) => rank(entries, query, recent);
+const emoji = withSynonyms(entries, SYNONYMS);
+
+export const byName = (name: string) => find(emoji, name) ?? find(SYMBOLS, name);
+export const search = (query: string, recent: string[]) => searchAll(emoji, SYMBOLS, query, recent);

@@ -20,17 +20,25 @@ function audio() {
   return context;
 }
 
-/** Plays notes timed in seconds. A new call replaces whatever is playing. */
-export function play(notes: Note[]) {
+/** The time on the audio clock, in seconds. */
+export const now = () => audio().currentTime;
+
+/**
+ * Plays notes timed in seconds and returns when they start on the audio clock.
+ * It replaces whatever is playing, unless `at` queues the notes to follow on.
+ */
+export function play(notes: Note[], at?: number) {
   const ctx = audio();
-  stop();
-  const master = ctx.createGain();
-  master.gain.value = 0.26;
-  const limiter = ctx.createDynamicsCompressor();
-  master.connect(limiter).connect(ctx.destination);
-  output = master;
+  if (at === undefined || !output) {
+    stop();
+    output = ctx.createGain();
+    output.gain.value = 0.26;
+    output.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+  }
+  const master = output;
+  const begin = at ?? ctx.currentTime + 0.06;
   for (const note of notes) {
-    const at = ctx.currentTime + 0.06 + note.start;
+    const at = begin + note.start;
     const end = at + Math.max(note.duration, 0.12);
     const tone = ctx.createOscillator();
     tone.setPeriodicWave(wave);
@@ -47,6 +55,7 @@ export function play(notes: Note[]) {
     tone.start(at);
     tone.stop(end + 0.5);
   }
+  return begin;
 }
 
 export function stop() {

@@ -1,12 +1,17 @@
 .botre-score {
   position: relative;
   max-width: 660px;
+  min-height: 120px;
   padding-left: var(--size-4-12);
   color: var(--text-normal);
 }
 
 .botre-score svg :is(path, text) {
   fill: currentColor;
+}
+
+.botre-score .botre-score-loop path {
+  fill: none;
 }
 
 .botre-score [data-name="note"],
@@ -19,27 +24,38 @@
   fill: var(--interactive-accent);
 }
 
-.botre-score .botre-score-play {
+.botre-score-controls {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: var(--size-4-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-1);
+  translate: 0 -50%;
+}
+
+.botre-score .botre-score-button {
   display: grid;
   place-items: center;
   width: var(--size-4-8);
   height: var(--size-4-8);
   padding: 0;
-  translate: 0 -50%;
   color: var(--text-muted);
   background: transparent;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 50%;
+  border: 0;
+  border-radius: var(--radius-s);
   box-shadow: none;
+  font: var(--font-ui-smaller) var(--font-interface);
   cursor: pointer;
 }
 
-.botre-score .botre-score-play:hover,
-.botre-score.is-playing > .botre-score-play {
-  color: var(--text-on-accent);
-  background: var(--interactive-accent);
-  border-color: transparent;
+.botre-score .botre-score-button:hover {
+  background: var(--background-modifier-hover);
+}
+
+.botre-score.is-playing .botre-score-play,
+.botre-score .botre-score-loop[aria-pressed="true"],
+.botre-score .botre-score-speed.is-changed {
+  color: var(--interactive-accent);
 }

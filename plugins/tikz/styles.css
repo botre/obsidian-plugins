@@ -24,3 +24,24 @@
     animation: none;
   }
 }
+
+.botre-tikz-error {
+  padding: var(--size-4-3) var(--size-4-4);
+  border: 1px solid var(--color-red);
+  border-radius: var(--radius-m);
+}
+
+.botre-tikz-error-title {
+  color: var(--color-red);
+  font-weight: var(--font-semibold);
+}
+
+.botre-tikz-error pre {
+  margin-block: var(--size-4-2);
+  white-space: pre;
+}
+
+.botre-tikz-error details {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}

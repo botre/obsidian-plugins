@@ -4,16 +4,16 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 
 | Plugin                                    | What it does                                |
 | ----------------------------------------- | ------------------------------------------- |
-| [Plotly](#plotly)                         | Draws charts                                |
+| [Plot](#plot)                             | Draws charts and plots formulas             |
 | [Music](#music)                           | Draws scores and plays them                 |
-| [Chessboard](#chessboard)                 | Shows positions and steps through moves     |
+| [Chessboard](#chessboard)                 | Shows positions, steps through moves, plays |
 | [TikZ](#tikz)                             | Draws TeX diagrams                          |
 | [Formatter](#formatter)                   | Formats a note on save                      |
-| [Code fence](#code-fence)                 | Labels code blocks                          |
-| [Emoji](#emoji)                           | Finds and inserts emoji                     |
+| [Code fence](#code-fence)                 | Labels, highlights and pastes code          |
+| [Emoji](#emoji)                           | Finds and inserts emoji and symbols         |
 | [Reveal active file](#reveal-active-file) | Jumps to the open note in the file explorer |
 
-## Plotly
+## Plot
 
 Write a chart as YAML or JSON. Only `data` is required:
 
@@ -35,6 +35,27 @@ layout:
 - Colors and fonts come from the theme unless the block sets its own.
 - See the [Plotly reference](https://plotly.com/javascript/reference/) for every option.
 
+### Formulas
+
+A `plot` block draws formulas without any data:
+
+````markdown
+```plot
+title: Wave
+x = -2pi..2pi
+y = a*sin(b*x)
+y = a*exp(-x^2)
+a = 1 [0, 3]
+b = 2 [1, 6]
+```
+````
+
+- Write one formula per line, as `y = …`, `f(x) = …` or on its own. `2x` means `2*x`.
+- A value with a range, such as `a = 1 [0, 3]`, becomes a slider. Without one, such as `a = 1`, it stays fixed.
+- `x = from..to` sets the width, and `y = from..to` the height. Anything after `#` is a comment.
+- Functions: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `exp`, `ln`, `log` (base 10),
+  `log2`, `sqrt`, `abs`, `sign`, `floor`, `ceil`, `round`, `min` and `max`. Constants: `pi` and `e`.
+
 ## Music
 
 Write a score in ABC notation, in a `music-abc` or `abc` block:
@@ -51,6 +72,7 @@ G2 E2 | D2 C2 |]
 ````
 
 - Press play to hear it. The notes light up as they sound.
+- Below play sit a loop button and a speed button, which steps through 1×, 0.75×, 0.5×, 1.25× and 1.5×.
 - Click a note to hear it alone.
 - Playback works offline.
 - See the [ABC standard](https://abcnotation.com/wiki/abc:standard:v2.1) for the notation.
@@ -69,7 +91,10 @@ highlights: d4 d5
 ```
 ````
 
-- The board opens on the last move. Step through with the buttons, or click the board and use the arrow keys.
+- The board opens on the last move. Click a move to jump to it, press play to watch the line, or click the board
+  and use the arrow keys.
+- Drag a piece, or click it and then a square, to try other moves. They are not saved, and the circular arrow
+  returns to the note.
 - Hover to flip the board or copy its FEN.
 
 ## TikZ
@@ -92,6 +117,7 @@ Write a full TeX document body:
   `pgfplots` and `tikz-3dplot`.
 - A diagram compiles once, in the background. After that it loads from the plugin's `cache` folder, which is
   safe to delete.
+- When TeX rejects a diagram, a card shows the line and suggests a fix.
 - Black lines and labels take the theme's text color.
 
 ## Formatter
@@ -106,10 +132,35 @@ Leave a code block that has no language, and the plugin adds one. It leaves the 
 It recognizes Bash, C, C++, CSS, Diff, Dockerfile, Go, HTML, INI, JavaScript, JSON, JSX, Mermaid, Python, Rust,
 SQL, TOML, TSX, TypeScript, XML and YAML, plus `music-abc` and `tikz` blocks.
 
+Paste several lines of code on an empty line, and they become a labeled block. Undo once for the plain text, or
+paste with `Ctrl+Shift+V` to skip it.
+
+Settings after the language style a block, in the form that Docusaurus and Expressive Code use:
+
+````markdown
+```python {2-3} title="attack.py" showLineNumbers
+def attack(t, a=0.01):
+    if t < a:
+        return t / a
+    return 1.0
+```
+````
+
+| Setting              | What it does                                  |
+| -------------------- | --------------------------------------------- |
+| `{1,3-5}`            | Highlights lines                              |
+| `ins={2}` `del={1}`  | Shows lines as added or removed               |
+| `"text"` `/pattern/` | Highlights words, or anything a pattern finds |
+| `title="file.py"`    | Adds a title                                  |
+| `showLineNumbers`    | Numbers the lines                             |
+| `showLineNumbers=10` | Starts the numbers at 10                      |
+
 ## Emoji
 
 - Type `:` and two letters, such as `:go`, to search. Press `Enter` to insert.
 - Type a complete shortcode, such as `:fire:`, to replace it at once.
+- Search by meaning too, such as `:celebrate` or `:deadline`.
+- Symbols are mixed in: arrows, math, Greek and music, such as `:alpha`, `:approx` or `:flat`.
 - Emoji you used recently come first.
 - It stays out of the way inside code.
 

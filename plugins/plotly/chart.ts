@@ -59,7 +59,8 @@ function themed(el: HTMLElement) {
     hoverlabel: {
       bgcolor: color("--background-secondary"),
       bordercolor: grid,
-      font: { color: color("--text-normal") },
+      font: { family: getComputedStyle(el).fontFamily, size: 13, color: color("--text-normal") },
+      namelength: -1,
     },
     title: { font: { size: 15, color: color("--text-normal") }, x: 0, xref: "paper", xanchor: "left" },
     height: 340,

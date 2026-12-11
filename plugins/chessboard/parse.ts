@@ -1,10 +1,11 @@
-import { Chess } from "chess.js";
+import { Chess, type Move } from "chess.js";
 
 export const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 export interface Step {
   fen: string;
   label: string;
+  san?: string;
   from?: string;
   to?: string;
 }
@@ -44,15 +45,44 @@ export function parseBlock(source: string): Block {
   if (sans.length) {
     const game = new Chess(fen);
     for (const san of sans) {
-      const number = game.moveNumber() + (game.turn() === "w" ? "." : "…");
-      let move;
+      const prefix = moveNumber(game);
       try {
-        move = game.move(san);
+        block.steps.push(toStep(game.move(san), prefix));
       } catch {
-        throw new Error(`${number} ${san} is not a legal move`);
+        throw new Error(`${prefix} ${san} is not a legal move`);
       }
-      block.steps.push({ fen: game.fen(), label: `${number} ${move.san}`, from: move.from, to: move.to });
     }
   }
   return block;
+}
+
+const moveNumber = (game: Chess) => game.moveNumber() + (game.turn() === "w" ? "." : "…");
+const toStep = (move: Move, prefix: string): Step => ({
+  fen: move.after,
+  label: `${prefix} ${move.san}`,
+  san: move.san,
+  from: move.from,
+  to: move.to,
+});
+
+// Notes also show bare positions, such as one without kings, which chess.js would otherwise refuse.
+const load = (fen: string) => new Chess(fen, { skipValidation: true });
+
+/** The squares each piece may move to. Empty for a position that cannot be played. */
+export function legalMoves(fen: string): Map<string, Set<string>> {
+  const moves = new Map<string, Set<string>>();
+  try {
+    for (const { from, to } of load(fen).moves({ verbose: true }))
+      moves.set(from, (moves.get(from) ?? new Set()).add(to));
+  } catch {
+    moves.clear();
+  }
+  return moves;
+}
+
+/** Plays a legal move. A pawn that reaches the last rank becomes a queen. */
+export function playMove(fen: string, from: string, to: string): Step {
+  const game = load(fen);
+  const prefix = moveNumber(game);
+  return toStep(game.move({ from, to, promotion: "q" }), prefix);
 }

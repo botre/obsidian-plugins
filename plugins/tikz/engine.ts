@@ -50,8 +50,7 @@ async function compile(source: string) {
     if (!html.includes("<svg")) throw new Error();
     return html;
   } catch {
-    const reason = log.join("\n").match(/^! .*/m)?.[0].slice(2);
-    throw new Error(reason ? `TikZ: ${reason}` : "TikZ could not compile this diagram");
+    throw Object.assign(new Error("TikZ could not compile this diagram"), { log: log.join("\n") });
   } finally {
     library.deleteEverything();
   }
@@ -68,7 +67,8 @@ self.onmessage = ({ data }) => {
         files = untar(tar);
       } else self.postMessage({ id: data.id, html: await compile(data.source) });
     } catch (error) {
-      self.postMessage({ id: data.id, error: (error as Error).message });
+      const { message, log } = error as Error & { log?: string };
+      self.postMessage({ id: data.id, error: message, log });
     }
   });
 };
