@@ -46,13 +46,13 @@
 .botre-chess-bar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  min-height: 34px;
+  gap: var(--size-4-1);
+  min-height: var(--size-4-8);
 }
 
 .botre-chess-move {
   flex: 1;
-  padding-inline: 8px;
+  padding-inline: var(--size-4-2);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

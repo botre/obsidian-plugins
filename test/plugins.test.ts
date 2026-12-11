@@ -19,7 +19,14 @@ test("colors are defined only in the theme palette", () => {
 test("every theme variable that is used is defined", () => {
   const theme = readFileSync("themes/Latte Ink/theme.css", "utf8");
   const defined = new Set([...theme.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]));
-  for (const [, name] of theme.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(defined.has(name), name);
+  for (const [, name] of theme.matchAll(/var\((--[\w-]+)\)/g))
+    assert.ok(defined.has(name) || name === "--font-text-size", name);
+});
+
+test("spacing comes from the scale", () => {
+  const raw = /^\s*(margin|padding|(row-|column-)?gap)[\w-]*:[^;]*\d(px|r?em)/gm;
+  for (const file of globSync(["themes/*/theme.css", "plugins/*/styles.css"]))
+    assert.deepEqual(readFileSync(file, "utf8").match(raw), null, file);
 });
 
 test("fences", () => {

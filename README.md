@@ -129,11 +129,12 @@ The last command builds everything and copies it into the vault. Without a path 
 
 ## Theme
 
-Latte Ink is a quiet, light-only theme. Its stylesheet has three layers:
+Latte Ink is a quiet, light-only theme. Its stylesheet has four layers:
 
 1. The palette holds every color value.
-2. The roles say what each color is for, such as headings or links.
-3. The rest maps roles and palette colors to Obsidian's own variables.
+2. The scale holds every spacing step. One step is a quarter of the text size.
+3. The roles say what each color and gap is for, such as headings or links.
+4. The rest maps roles to Obsidian's own variables.
 
-To restyle, edit the roles. `pnpm check` fails on a color value outside the palette. The plugins take their
-colors from Obsidian's variables, so they follow the theme.
+To restyle, edit the roles. `pnpm check` fails on a color outside the palette or a fixed margin, padding or
+gap. The plugins take their colors from Obsidian's variables, so they follow the theme.
