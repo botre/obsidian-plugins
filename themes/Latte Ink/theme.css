@@ -264,7 +264,7 @@ body:not(.is-phone) .workspace-leaf.mod-active .nav-files-container .tree-item-s
   mix-blend-mode: normal;
 }
 
-body:not(.is-grabbing) .nav-files-container .tree-item-self.is-clickable:hover {
+body:not(.is-grabbing) .tree-item-self.is-clickable:hover {
   color: var(--nav-item-color-hover);
   background-color: var(--nav-item-background-hover);
 }
@@ -325,4 +325,23 @@ body:not(.is-grabbing) .nav-files-container .tree-item-self.is-clickable:hover {
 
 .markdown-preview-sizer > .mod-header + div > :is(h1, h2, h3, h4, h5, h6) {
   margin-block-start: 0;
+}
+
+/* Places where Obsidian uses the highlight's text color or background without the other. */
+.search-result:not(.is-collapsed) .search-result-file-title:not(:hover, .is-active, .is-selected) {
+  color: var(--nav-item-color);
+}
+
+.nav-files-container .tree-item-self.is-being-renamed.is-being-renamed:focus-within {
+  color: var(--text-normal);
+  background-color: var(--background-primary);
+}
+
+.workspace-drawer-tab-options {
+  --nav-item-background-hover: var(--background-modifier-hover);
+  --nav-item-background-selected: var(--background-modifier-hover);
+}
+
+.tree-item-self:is(.is-active, .is-selected, .is-clickable:hover) .tree-item-flair {
+  color: inherit;
 }
