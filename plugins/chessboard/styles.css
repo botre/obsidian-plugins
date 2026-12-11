@@ -5,6 +5,8 @@
   flex-wrap: wrap;
   gap: var(--size-4-2) var(--size-4-4);
   border-radius: var(--radius-m);
+  /* The editor shows a text cursor over everything inside it. */
+  cursor: default;
 }
 
 .botre-chess [hidden] {
@@ -57,6 +59,10 @@
   touch-action: none;
 }
 
+.botre-chess-main > svg:active:has(.picked) {
+  cursor: grabbing;
+}
+
 .botre-chess .arrow {
   fill: var(--color-green);
   opacity: 0.82;
@@ -83,20 +89,34 @@
 }
 
 .botre-chess-moves {
-  display: flex;
-  flex: 1 1 160px;
-  flex-wrap: wrap;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
   align-content: start;
-  gap: var(--size-2-1);
+  align-items: center;
+  gap: var(--size-2-1) var(--size-4-1);
+  max-height: 380px;
+  padding: var(--size-4-2) var(--size-4-4) var(--size-4-2) 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.botre-chess-moves span {
+  color: var(--text-faint);
+  text-align: end;
 }
 
 .botre-chess-moves button {
+  justify-content: start;
   height: auto;
   padding: var(--size-2-1) var(--size-4-2);
   color: var(--text-muted);
   background: transparent;
   box-shadow: none;
-  font-variant-numeric: tabular-nums;
+  font: inherit;
 }
 
 .botre-chess-moves button:hover {

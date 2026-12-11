@@ -91,7 +91,7 @@ highlights: d4 d5
 ```
 ````
 
-- The board opens on the last move. Click a move to jump to it, press play to watch the line, or click the board
+- The board opens on the last move. Each row holds one move by White and one by Black. Click a move to jump to it, press play to watch the line, or click the board
   and use the arrow keys.
 - Drag a piece, or click it and then a square, to try other moves. They are not saved, and the circular arrow
   returns to the note.

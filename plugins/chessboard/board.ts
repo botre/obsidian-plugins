@@ -46,7 +46,11 @@ export function mountBoard(el: HTMLElement, source: string) {
     b.className = "clickable-icon";
     b.setAttribute("aria-label", label);
     b.innerHTML = icon(path);
-    b.onclick = action;
+    b.onclick = () => {
+      action();
+      // A button that just got disabled or hidden drops the focus, and the arrow keys with it.
+      if (b.disabled || b.hidden) root.focus({ preventScroll: true });
+    };
     bar.append(b);
     return b;
   };
@@ -172,10 +176,17 @@ export function mountBoard(el: HTMLElement, source: string) {
 
   function drawMoves() {
     list.hidden = line.length === 1;
+    const cell = (text: string) => {
+      const span = document.createElement("span");
+      span.textContent = text;
+      return span;
+    };
     list.replaceChildren(
-      ...line.slice(1).map((step, i) => {
+      ...line.slice(1).flatMap((step, i) => {
+        const [, turn, , , , next] = step.fen.split(" ");
+        const byWhite = turn === "b";
         const item = document.createElement("button");
-        item.textContent = i === 0 || step.label.includes(". ") ? step.label : step.san!;
+        item.textContent = step.san!;
         if (i + 1 === at) item.setAttribute("aria-current", "step");
         item.onclick = () => {
           pause();
@@ -183,9 +194,20 @@ export function mountBoard(el: HTMLElement, source: string) {
           // Drawing replaced the button, so the board keeps the focus for the arrow keys.
           root.focus({ preventScroll: true });
         };
-        return item;
+        if (byWhite) return [cell(`${next}.`), item];
+        return i === 0 ? [cell(`${Number(next) - 1}.`), cell("…"), item] : [item];
       }),
     );
+    showCurrent();
+  }
+
+  /** Scrolls the list, and not the note, to the current move. */
+  function showCurrent() {
+    const current = list.querySelector<HTMLElement>("[aria-current]");
+    if (!current) list.scrollTop = 0;
+    else if (current.offsetTop < list.scrollTop) list.scrollTop = current.offsetTop;
+    else if (current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = current.offsetTop + current.offsetHeight - list.clientHeight;
   }
 
   function draw() {
@@ -256,5 +278,11 @@ export function mountBoard(el: HTMLElement, source: string) {
   }
   draw();
   el.append(root);
-  return pause;
+  // The note attaches and detaches the board as it scrolls, which resets the list.
+  const shown = new IntersectionObserver(([entry]) => entry.isIntersecting && showCurrent());
+  shown.observe(list);
+  return () => {
+    pause();
+    shown.disconnect();
+  };
 }
