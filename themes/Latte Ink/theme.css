@@ -154,6 +154,10 @@
   --link-external-color: var(--link);
   --link-external-color-hover: var(--link);
   --link-unresolved-color: var(--link);
+  --link-unresolved-opacity: 1;
+  --link-unresolved-filter: none;
+  --link-unresolved-decoration-style: dashed;
+  --link-unresolved-decoration-color: var(--link);
   --list-marker-color: var(--marker);
   --list-marker-color-hover: var(--marker);
   --list-marker-color-collapsed: var(--marker);
