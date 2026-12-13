@@ -1,0 +1,430 @@
+.workspace-leaf-content .botre-review {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  outline: none;
+  font-family: var(--font-interface);
+}
+
+.botre-review kbd {
+  margin-inline-start: var(--size-2-3);
+  padding: 0 var(--size-2-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  font-size: var(--font-ui-smaller);
+  opacity: 0.6;
+}
+
+.workspace-leaf-content .botre-review-side {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.botre-review-tree {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--size-4-2);
+}
+
+.botre-review-comments {
+  overflow-y: auto;
+  max-height: 45%;
+  padding: var(--size-4-2);
+  border-top: 1px solid var(--divider-color);
+}
+
+.botre-review-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--size-4-2) var(--size-4-2) var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.botre-review-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.botre-review-side > div > .botre-review-hint {
+  padding: 0 var(--size-4-2);
+}
+
+.botre-review-warning,
+.botre-review-warning.botre-review-warning {
+  color: var(--text-error);
+}
+
+.botre-review-item {
+  --icon-size: var(--icon-xs);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--size-4-2);
+  width: 100%;
+  font-size: var(--font-ui-small);
+}
+
+.botre-review-side button.botre-review-item {
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  text-align: start;
+}
+
+.botre-review-side button.botre-review-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.botre-review-side button.botre-review-item.is-note {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.botre-review-side button.botre-review-item[aria-current="true"],
+.botre-review-side button.botre-review-item[aria-current="true"] * {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.botre-review-node {
+  position: relative;
+}
+
+.botre-review-node > button.botre-review-item {
+  padding-inline-start: calc(var(--size-4-2) + var(--depth, 0) * var(--size-4-4));
+}
+
+.botre-review-arrow {
+  --icon-size: var(--icon-xs);
+  display: flex;
+  width: 1ch;
+  justify-content: center;
+}
+
+.botre-review-side button.botre-review-all {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  height: 100%;
+  font-size: var(--font-ui-smaller);
+  opacity: 0;
+}
+
+.botre-review-node:hover > .botre-review-all,
+.botre-review-side button.botre-review-all:focus-visible {
+  opacity: 1;
+}
+
+/* Without this, the check mark makes its row taller than the others. */
+.botre-review-item > span:has(> svg) {
+  display: flex;
+}
+
+.botre-review-item.is-seen .botre-review-name {
+  color: var(--text-muted);
+}
+
+.botre-review-name {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botre-review-kind {
+  width: 1ch;
+  font-family: var(--font-monospace);
+  font-weight: var(--font-bold);
+}
+
+.is-A:is(.botre-review-kind, .botre-review-stat span) {
+  color: var(--color-green);
+}
+
+.is-M.botre-review-kind {
+  color: var(--color-yellow);
+}
+
+.is-D:is(.botre-review-kind, .botre-review-stat span) {
+  color: var(--color-red);
+}
+
+.botre-review-actions {
+  display: flex;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2);
+}
+
+.botre-review-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-4);
+  border-bottom: 1px solid var(--divider-color);
+  font-size: var(--font-ui-small);
+}
+
+.botre-review-space {
+  flex: 1;
+}
+
+.botre-review-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--size-4-4) 40vh;
+  scroll-padding-top: var(--size-4-2);
+}
+
+.botre-review-section {
+  max-width: 960px;
+  margin: var(--size-4-3) auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.botre-review-section.is-selected {
+  border-color: var(--interactive-accent);
+}
+
+.botre-review-section header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-1) var(--size-4-2);
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--background-secondary);
+}
+
+.botre-review-section header:last-child {
+  border-radius: var(--radius-m);
+}
+
+.botre-review-tools {
+  display: flex;
+  gap: var(--size-2-1);
+  margin-inline-start: auto;
+}
+
+.botre-review-tools button.botre-review-quiet {
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.botre-review button.botre-review-title {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botre-review-stat {
+  display: flex;
+  gap: var(--size-2-2);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+}
+
+button.botre-review-quiet {
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+button.botre-review-quiet:hover {
+  background: var(--background-modifier-hover);
+}
+
+button.botre-review-quiet.is-D {
+  color: var(--color-red);
+}
+
+.botre-review-body {
+  padding: var(--size-4-2) var(--size-4-4) var(--size-4-4);
+}
+
+.botre-review-body p {
+  margin: var(--size-4-1) 0 var(--size-4-2);
+}
+
+.botre-review-body img {
+  max-width: 100%;
+  max-height: 480px;
+}
+
+/* The padding leaves room for the + button, which would otherwise be cut off. */
+.botre-review-block {
+  margin-inline: calc(-1 * var(--size-4-3));
+  padding-inline: var(--size-4-3);
+  content-visibility: auto;
+  contain-intrinsic-height: auto var(--height);
+}
+
+.botre-review-block.is-waiting {
+  min-height: var(--height);
+}
+
+.botre-review-line {
+  position: relative;
+  min-height: 1lh;
+  padding: var(--size-2-1) var(--size-4-3);
+  border-inline-start: 3px solid transparent;
+  overflow-wrap: anywhere;
+  font-family: var(--font-text);
+  font-size: var(--font-ui-medium);
+  line-height: var(--line-height-normal);
+  white-space: pre-wrap;
+}
+
+.botre-review-line.is-editable {
+  cursor: text;
+}
+
+.botre-review-line.is-heading {
+  color: var(--h2-color);
+  font-weight: var(--font-bold);
+}
+
+.botre-review-line .is-bold {
+  color: var(--bold-color);
+  font-weight: var(--font-bold);
+}
+
+.botre-review-line .is-link {
+  color: var(--link-color);
+}
+
+.botre-review-line .is-code {
+  color: var(--code-normal);
+}
+
+.botre-review-line.is-added {
+  border-color: var(--color-green);
+  background: rgba(var(--color-green-rgb), 0.1);
+}
+
+.botre-review-line.is-removed {
+  border-color: var(--color-red);
+  background: rgba(var(--color-red-rgb), 0.1);
+}
+
+.botre-review-line.is-changed {
+  border-color: var(--color-yellow);
+}
+
+.botre-review-line.has-only-added {
+  border-color: var(--color-green);
+}
+
+.botre-review-line.has-only-removed {
+  border-color: var(--color-red);
+}
+
+.botre-review-line ins {
+  border-radius: var(--radius-s);
+  background: rgba(var(--color-green-rgb), 0.2);
+  text-decoration: none;
+}
+
+.botre-review-line del {
+  border-radius: var(--radius-s);
+  background: rgba(var(--color-red-rgb), 0.16);
+  text-decoration-color: var(--color-red);
+}
+
+.botre-review button.botre-review-add {
+  --icon-size: var(--icon-s);
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: -9px;
+  top: calc(var(--top, 0px) + 2px);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.botre-review-line.is-picked {
+  background: var(--background-modifier-active-hover);
+}
+
+.botre-review-note,
+.botre-review-input.is-note {
+  margin: var(--size-4-1) 0 var(--size-4-3) var(--size-4-3);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+  background: var(--background-primary-alt);
+  font-size: var(--font-ui-small);
+}
+
+.botre-review-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--size-4-1);
+}
+
+.botre-review-note-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.botre-review-note-text blockquote {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.botre-review-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  font-size: inherit;
+  resize: none;
+}
+
+.is-edit.botre-review-input textarea {
+  font-family: var(--font-text);
+}
+
+.botre-review-input .botre-review-actions {
+  padding: var(--size-4-2) 0 0;
+}
+
+.botre-review-empty {
+  padding-top: 20vh;
+  text-align: center;
+}
+
+.botre-review-commit input {
+  width: 100%;
+}
+
+.botre-review-staged {
+  overflow-y: auto;
+  max-height: 40vh;
+  margin-top: var(--size-4-3);
+}

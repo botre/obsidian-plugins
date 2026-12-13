@@ -12,6 +12,7 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | [Code fence](#code-fence)                 | Labels, highlights and pastes code          |
 | [Emoji](#emoji)                           | Finds and inserts emoji and symbols         |
 | [Reveal active file](#reveal-active-file) | Jumps to the open note in the file explorer |
+| [Review](#review)                         | Reviews, stages, commits and pushes changes |
 
 ## Plot
 
@@ -167,6 +168,35 @@ def attack(t, a=0.01):
 ## Reveal active file
 
 Press the crosshair above the file explorer to jump to the open note.
+
+## Review
+
+Review shows every changed note on one page, with removed words in red and added words in green. Open it from its tab in
+the left sidebar, next to the file explorer, where the changed notes are listed. The count in the status bar and
+`Review: Open` open it too. It needs Git, and a vault that is the top folder of a repository.
+
+| Key     | What it does                                               |
+| ------- | ---------------------------------------------------------- |
+| `j` `k` | Goes to the next or previous note                          |
+| `Enter` | Folds or unfolds the note or folder                        |
+| `Space` | Stages the note, or unstages it                            |
+| `d`     | Discards the changes to the note, and goes to the next one |
+| `e`     | Opens the note in a new tab                                |
+| `n`     | Adds a review note about the whole note                    |
+| `z`     | Undoes the last step, up to the last commit                |
+| `c`     | Commits what is staged                                     |
+| `p`     | Pushes                                                     |
+
+- Notes are listed under their folders. On a folder, `Space` stages everything in it. `h` and `l` fold and unfold it.
+- Staging means you have read it. When a note changes after that, only the new edits come back.
+- Click a line to edit it. Press `Enter` to save or `Esc` to cancel.
+- Hover a line and press `+` to leave a review note. Drag the `+` up or down to cover more lines. **Copy all** copies each one with its file name and line.
+  Review notes are temporary: they go when you clear them or close Obsidian.
+- Discarding keeps a copy for 30 days, in `.git/botre-review`. Run `Review: Restore a discarded note` to get
+  one back.
+- Files in `.obsidian` are grouped as one item, which cannot be discarded here. The window layout in
+  `workspace.json` is left out, since it changes all the time.
+- It does not pull. When the remote has newer commits, pull them with Git first.
 
 ## Development
 

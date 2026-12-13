@@ -29,7 +29,7 @@ for (const name of readdirSync("plugins")) {
         format: name === "tikz" && file === "engine.js" ? "iife" : "cjs",
         target: "es2022",
         loader: { ".svg": "text" },
-        external: ["obsidian", "@codemirror/*"],
+        external: ["obsidian", "@codemirror/*", "node:*"],
         define: { global: "globalThis", "process.env.NODE_ENV": '"production"' },
         inject: name === "tikz" && file === "engine.js" ? [join(from, "buffer.ts")] : [],
         alias: name === "tikz" ? { buffer: "buffer/" } : {},
