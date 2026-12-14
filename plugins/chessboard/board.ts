@@ -7,7 +7,11 @@ const PAUSE = '<path d="M8 5v14M16 5v14"/>';
 const PACE = 900;
 let pieces: Document | undefined;
 
-const svg = (name: string, attrs: Record<string, string | number>, parent?: Element) => {
+const svg = <K extends keyof SVGElementTagNameMap>(
+  name: K,
+  attrs: Record<string, string | number>,
+  parent?: Element,
+) => {
   const el = document.createElementNS(NS, name);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   parent?.append(el);
@@ -18,7 +22,7 @@ const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 
 export function mountBoard(el: HTMLElement, source: string) {
-  pieces ??= new DOMParser().parseFromString(sprite, "image/svg+xml");
+  const sprites = (pieces ??= new DOMParser().parseFromString(sprite, "image/svg+xml"));
   const block = parseBlock(source);
   let line = block.steps;
   let at = line.length - 1;
@@ -33,7 +37,7 @@ export function mountBoard(el: HTMLElement, source: string) {
   root.tabIndex = 0;
   const main = document.createElement("div");
   main.className = "botre-chess-main";
-  const board = svg("svg", { viewBox: "0 0 320 320", role: "img" }, main) as SVGSVGElement;
+  const board = svg("svg", { viewBox: "0 0 320 320", role: "img" }, main);
   const list = document.createElement("div");
   list.className = "botre-chess-moves";
   root.append(main, list);
@@ -186,7 +190,7 @@ export function mountBoard(el: HTMLElement, source: string) {
         const [, turn, , , , next] = step.fen.split(" ");
         const byWhite = turn === "b";
         const item = document.createElement("button");
-        item.textContent = step.san!;
+        item.textContent = step.san ?? "";
         if (i + 1 === at) item.setAttribute("aria-current", "step");
         item.onclick = () => {
           pause();
@@ -247,7 +251,8 @@ export function mountBoard(el: HTMLElement, source: string) {
           const id = (c === c.toUpperCase() ? "w" : "b") + c.toLowerCase();
           const g = svg("g", { transform: `translate(${x} ${y})`, "data-square": square }, board);
           if (legal.has(square)) g.classList.add("movable");
-          g.append(document.importNode(pieces!.getElementById(id)!, true));
+          const piece = sprites.getElementById(id);
+          if (piece) g.append(document.importNode(piece, true));
         }
       });
     for (const [from, to] of isNote ? block.arrows : []) {

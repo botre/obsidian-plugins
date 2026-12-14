@@ -1,5 +1,3 @@
-import type { Spec } from "./chart";
-
 type Values = Record<string, number>;
 type Formula = (values: Values) => number;
 
@@ -142,7 +140,7 @@ export function parsePlot(source: string): Plot {
     const knob = /^([a-z]\w*)\s*=\s*(.+?)\s*\[(.+),(.+)\]$/i.exec(line);
     const named = /^([a-z]\w*)\s*(\(x\))?\s*=\s*(.+)$/i.exec(line);
     if (title) plot.title = title[1];
-    else if (span) plot[span[1] as "x" | "y"] = range(span[2], span[3]);
+    else if (span) plot[span[1] === "x" ? "x" : "y"] = range(span[2], span[3]);
     else if (knob) {
       const [, name, value, from, to] = knob;
       checkName(name);
@@ -176,7 +174,7 @@ function checkName(name: string) {
 const STEPS = 600;
 
 /** Turns the formulas into chart data, with a gap wherever a curve jumps or has no value. */
-export function plotSpec(plot: Plot, values: Values): Spec {
+export function plotSpec(plot: Plot, values: Values) {
   const [from, to] = plot.x;
   const heights: number[] = [];
   let broken = false;

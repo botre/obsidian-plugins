@@ -6,7 +6,7 @@ import {
   type EditorPosition,
   type EditorSuggestContext,
 } from "obsidian";
-import { lazyEngine } from "../../shared/engine";
+import { lazyEngine, hasMethods } from "../../shared/engine";
 import { isFenced } from "../../shared/fence";
 import type * as Engine from "./engine";
 import type { Entry } from "./search";
@@ -14,7 +14,7 @@ import type { Entry } from "./search";
 const QUERY = /(?:^|[\s([{>*_"'])(:([a-z0-9_+-]{2,}):?)$/i;
 
 export default class EmojiPlugin extends Plugin {
-  private engine = lazyEngine<typeof Engine>(this);
+  private engine = lazyEngine(this, (value): value is typeof Engine => hasMethods(value, "search", "byName"));
   private recent: Promise<string[]> | undefined;
 
   onload() {

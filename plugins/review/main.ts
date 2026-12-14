@@ -1,4 +1,4 @@
-import { debounce, FileSystemAdapter, Notice, Plugin, SuggestModal } from "obsidian";
+import { debounce, FileSystemAdapter, MarkdownView, Notice, Plugin, SuggestModal } from "obsidian";
 import { replaceLine } from "./diff.ts";
 import {
   afterDiscard,
@@ -42,6 +42,12 @@ const LAYOUT = ["workspace.json", "workspace-mobile.json"];
 
 export default class ReviewPlugin extends Plugin {
   git: Git | null = null;
+
+  private get repository() {
+    if (!this.git) throw new Error("This vault has no Git repository");
+    return this.git;
+  }
+
   entries: Entry[] = [];
   status: Status | null = null;
   /** Comments last until they are cleared or Obsidian closes. They are never written to disk. */
@@ -85,8 +91,9 @@ export default class ReviewPlugin extends Plugin {
     const { adapter } = this.app.vault;
     if (adapter instanceof FileSystemAdapter) this.git = await Git.open(adapter.getBasePath());
     const later = debounce(() => void this.refresh(), 800, true);
-    for (const name of ["create", "modify", "delete"] as const)
-      this.registerEvent(this.app.vault.on(name as "modify", later));
+    this.registerEvent(this.app.vault.on("create", later));
+    this.registerEvent(this.app.vault.on("modify", later));
+    this.registerEvent(this.app.vault.on("delete", later));
     this.registerEvent(this.app.vault.on("rename", later));
     // Another program, such as Lazygit, may have changed the repository.
     this.registerDomEvent(window, "focus", later);
@@ -250,8 +257,8 @@ export default class ReviewPlugin extends Plugin {
   /** Writes what is still being typed in open editors, so that Git sees it. */
   private async saveOpenNotes(paths: string[]) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const view = leaf.view as unknown as { file?: { path: string } | null; save?(): Promise<void> };
-      if (view.file && paths.includes(view.file.path)) await view.save?.();
+      const { view } = leaf;
+      if (view instanceof MarkdownView && view.file && paths.includes(view.file.path)) await view.save();
     }
   }
 
@@ -259,7 +266,7 @@ export default class ReviewPlugin extends Plugin {
   private async checkSeen(entry: Entry, seen: Buffer | null | undefined) {
     if (entry.settings) return;
     await this.saveOpenNotes([entry.id]);
-    const now = await this.git!.read(entry.id);
+    const now = await this.repository.read(entry.id);
     if (seen === undefined || !(now && seen ? now.equals(seen) : now === seen))
       throw new Error(`${entry.name} changed just now. Look at it again first`);
   }
@@ -270,7 +277,7 @@ export default class ReviewPlugin extends Plugin {
     return this.act(async () => {
       for (const entry of entries) await this.checkSeen(entry, seen(entry.id));
       const paths = entries.flatMap((entry) => entry.items.filter(isDirty).map((item) => item.path));
-      const run = await this.git!.stage(paths);
+      const run = await this.repository.stage(paths);
       return { label: `Unstaged ${nameOf(entries)}`, run, before: entries };
     });
   }
@@ -279,7 +286,7 @@ export default class ReviewPlugin extends Plugin {
     this.expect(entries, afterUnstage);
     return this.act(async () => {
       const paths = entries.flatMap((entry) => entry.items.filter(isStaged).map((item) => item.path));
-      const run = await this.git!.unstage(paths);
+      const run = await this.repository.unstage(paths);
       return { label: `Staged ${nameOf(entries)} again`, run, before: entries };
     });
   }
@@ -289,7 +296,7 @@ export default class ReviewPlugin extends Plugin {
     this.expect([entry], afterDiscard);
     return this.act(async () => {
       await this.checkSeen(entry, seen);
-      const run = await this.git!.discard(entry.items[0]);
+      const run = await this.repository.discard(entry.items[0]);
       this.offerUndo(`Changes to ${entry.name} discarded`);
       return { label: `Changes to ${entry.name} are back`, run };
     });
@@ -365,7 +372,7 @@ export default class ReviewPlugin extends Plugin {
 
   async commitWith(message: string, push: boolean) {
     const done = await this.act(async () => {
-      await this.git!.commit(message);
+      await this.repository.commit(message);
       // Earlier steps describe an index that no longer exists.
       this.undos = [];
       if (!push) new Notice("Committed");
@@ -382,7 +389,7 @@ export default class ReviewPlugin extends Plugin {
     this.setBusy("Pushing…");
     await this.act(async () => {
       try {
-        await this.git!.push();
+        await this.repository.push();
         new Notice("Pushed");
       } finally {
         this.busy = "";
@@ -399,7 +406,7 @@ export default class ReviewPlugin extends Plugin {
   restore(backup: Backup) {
     return this.act(async () => {
       await this.saveOpenNotes([backup.path]);
-      await this.git!.restore(backup);
+      await this.repository.restore(backup);
       new Notice(`${noteName(backup.path)} restored`);
     });
   }

@@ -1,9 +1,4 @@
-import { Plugin, setIcon, type TFile, type WorkspaceLeaf } from "obsidian";
-
-interface ExplorerView {
-  containerEl: HTMLElement;
-  revealInFolder?(file: TFile): void;
-}
+import { Plugin, setIcon, type WorkspaceLeaf } from "obsidian";
 
 export default class RevealPlugin extends Plugin {
   private buttons = new Set<HTMLElement>();
@@ -17,7 +12,7 @@ export default class RevealPlugin extends Plugin {
   }
 
   private addButton(leaf: WorkspaceLeaf) {
-    const view = leaf.view as unknown as ExplorerView;
+    const view = leaf.view;
     const bar = view.containerEl.querySelector<HTMLElement>(".nav-buttons-container");
     if (!bar || bar.querySelector(".botre-reveal")) return;
     const button = bar.createDiv({
@@ -27,7 +22,8 @@ export default class RevealPlugin extends Plugin {
     setIcon(button, "locate-fixed");
     button.addEventListener("click", () => {
       const file = this.app.workspace.getActiveFile();
-      if (file) view.revealInFolder?.(file);
+      if (file && "revealInFolder" in view && typeof view.revealInFolder === "function")
+        view.revealInFolder(file);
     });
     this.buttons.add(button);
   }

@@ -100,7 +100,12 @@ export class ReviewView extends ItemView {
       "click",
       (event) => {
         const { input } = this;
-        if (!input || this.picking || (event.target as HTMLElement).closest(".botre-review-input")) return;
+        if (
+          !input ||
+          this.picking ||
+          (event.target instanceof Element && event.target.closest(".botre-review-input"))
+        )
+          return;
         this.input = null;
         setTimeout(() => this.saveInput(input));
       },
@@ -112,7 +117,8 @@ export class ReviewView extends ItemView {
 
   setEphemeralState(state: unknown) {
     super.setEphemeralState(state);
-    if ((state as { focus?: boolean } | null)?.focus) this.contentEl.focus({ preventScroll: true });
+    if (state && typeof state === "object" && "focus" in state && state.focus)
+      this.contentEl.focus({ preventScroll: true });
   }
 
   private get selected() {
@@ -191,7 +197,7 @@ export class ReviewView extends ItemView {
     for (const id of this.previous.keys()) if (!kept.has(id)) this.previous.delete(id);
     if (!entries.length) elements.push(this.renderEmpty(!!git));
     // Moving an element resets it, so only touch the list when it changed.
-    for (const old of [...this.list.children]) if (!elements.includes(old as HTMLElement)) old.remove();
+    for (const old of [...this.list.children]) if (!elements.some((element) => element === old)) old.remove();
     elements.forEach((el, i) => {
       if (this.list.children[i] !== el) this.list.insertBefore(el, this.list.children[i] ?? null);
     });
@@ -431,13 +437,15 @@ export class ReviewView extends ItemView {
       const typing = input?.kind === "edit" ? rows.findIndex((r) => r.after?.line === input.line) : noteRow;
       if (typing >= from && typing < to) block.fill();
     }
-    const indexOf = (target: Element | null) =>
-      lines.indexOf(target?.closest<HTMLElement>(".botre-review-line") as HTMLElement);
+    const indexOf = (target: EventTarget | null) => {
+      const line = target instanceof Element && target.closest<HTMLElement>(".botre-review-line");
+      return line ? lines.indexOf(line) : -1;
+    };
 
     body.addEventListener("pointermove", (event) => {
       if (this.picking) return;
       const { left } = body.getBoundingClientRect();
-      const direct = indexOf(event.target as Element);
+      const direct = indexOf(event.target);
       // In the margin, the line is the one beside the mouse.
       const index = direct < 0 ? indexOf(document.elementFromPoint(left + 40, event.clientY)) : direct;
       const line = lines[index];
@@ -456,7 +464,7 @@ export class ReviewView extends ItemView {
         if (event.button !== 0) return;
         this.pickLines(event, lines, index, (from, to) => {
           const picked = rows.slice(from, to + 1).map(rowText);
-          while (picked.length > 1 && !picked.at(-1)!.trim()) picked.pop();
+          while (picked.length > 1 && !picked.at(-1)?.trim()) picked.pop();
           const quote = picked.join("\n");
           this.type({ kind: "note", path: entry.id, quote, line: from, id: null, text: "" });
         });
@@ -468,7 +476,7 @@ export class ReviewView extends ItemView {
     body.addEventListener("click", (event) => {
       // Selecting text, or letting go of the + button, is not a wish to edit.
       if (this.picking || this.input || !getSelection()?.isCollapsed) return;
-      const after = rows[indexOf(event.target as Element)]?.after;
+      const after = rows[indexOf(event.target)]?.after;
       if (!after || !editable) return;
       this.type({ kind: "edit", path: entry.id, line: after.line, before: after.text, text: after.text });
     });
@@ -680,7 +688,7 @@ export class ReviewView extends ItemView {
     if (!entries.length) return;
     this.finishInput();
     const dirty = entries.filter((e) => e.dirty);
-    const end = plugin.entries.indexOf(entries.at(-1)!) + 1;
+    const end = plugin.entries.indexOf(entries[entries.length - 1]) + 1;
     this.selected = id;
     for (const entry of entries) this.folded.delete(entry.id);
     if (!dirty.length) {
@@ -739,7 +747,8 @@ export class ReviewView extends ItemView {
   /** Also gets the keys pressed in the sidebar list. */
   onKey(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-    const target = event.target as HTMLElement;
+    const { target } = event;
+    if (!(target instanceof Element)) return;
     if (target.matches("input, textarea")) return;
     // A button that has the keyboard focus answers to these itself.
     const isRow = target.matches(".botre-review-node > .botre-review-item");

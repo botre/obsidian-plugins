@@ -60,7 +60,11 @@ test("every line of both versions appears once, in order", () => {
     const side = (key: "before" | "after") => rows.flatMap((r) => (r[key] ? [r[key].text] : []));
     assert.deepEqual([side("before"), side("after")], [a, b]);
     rows.flatMap((r) => r.before ?? []).forEach((r, i) => assert.equal(r.line, i));
-    for (const r of rows) if (!r.changed) assert.equal(r.before!.text, r.after!.text);
+    for (const r of rows)
+      if (!r.changed) {
+        assert.ok(r.before && r.after);
+        assert.equal(r.before.text, r.after.text);
+      }
   }
 });
 
@@ -165,9 +169,14 @@ async function vault(t: TestContext, files: Record<string, string> = { "a.md": "
   for (const [path, text] of Object.entries(files)) write(path, text);
   git("add", "-A");
   if (Object.keys(files).length) git("commit", "-qm", "Start");
-  const repo = (await Git.open(dir))!;
+  const repo = await Git.open(dir);
+  assert.ok(repo);
   const read = (path: string) => (existsSync(join(dir, path)) ? readFileSync(join(dir, path), "utf8") : null);
-  const item = async (path: string) => (await repo.status()).items.find((i) => i.path === path)!;
+  const item = async (path: string) => {
+    const found = (await repo.status()).items.find((i) => i.path === path);
+    assert.ok(found, path);
+    return found;
+  };
   return { dir, git, write, read, repo, item };
 }
 
@@ -187,7 +196,7 @@ test("staging and unstaging, with awkward names", async (t) => {
   assert.deepEqual(await staged(), [NAMES[0]]);
   await undoUnstage();
   assert.equal((await staged()).length, NAMES.length);
-  assert.equal(git("status", "--porcelain").match(/^\?\? /gm)!.length, 1);
+  assert.equal(git("status", "--porcelain").match(/^\?\? /gm)?.length, 1);
 });
 
 test("an edit after staging comes back for review", async (t) => {
@@ -197,9 +206,10 @@ test("an edit after staging comes back for review", async (t) => {
   write("a.md", "one staged, then edited\n");
   const a = await item("a.md");
   assert.deepEqual([isStaged(a), isDirty(a)], [true, true]);
-  const blobs = await repo.objects([a.head!, a.index!]);
+  assert.ok(a.head && a.index);
+  const blobs = await repo.objects([a.head, a.index]);
   assert.deepEqual(
-    [a.head!, a.index!].map((h) => blobs.get(h)!.toString()),
+    [a.head, a.index].map((h) => blobs.get(h)?.toString()),
     ["one\n", "one staged\n"],
   );
   // Discarding drops the new edit and keeps what was staged.

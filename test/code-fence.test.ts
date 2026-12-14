@@ -15,7 +15,8 @@ test("languages", () => {
 test("code block settings", () => {
   assert.equal(parseMeta("python"), null);
   assert.equal(parseMeta(""), null);
-  const meta = parseMeta('js {1,3-4} ins={5} del={6-7} title="a b.js" showLineNumbers=10 "x.y" /z+/')!;
+  const meta = parseMeta('js {1,3-4} ins={5} del={6-7} title="a b.js" showLineNumbers=10 "x.y" /z+/');
+  assert.ok(meta);
   assert.deepEqual(
     [...meta.lines],
     [
@@ -32,9 +33,11 @@ test("code block settings", () => {
     [0, 3],
     [8, 10],
   ]);
-  assert.equal(parseMeta("js showLineNumbers")!.firstNumber, 1);
-  assert.equal(parseMeta("js {1-999999999}")!.lines.size, 10_000);
-  assert.deepEqual(findWords("abc", parseMeta("js /x*/")!.words), []);
+  assert.equal(parseMeta("js showLineNumbers")?.firstNumber, 1);
+  assert.equal(parseMeta("js {1-999999999}")?.lines.size, 10_000);
+  const emptyMatch = parseMeta("js /x*/");
+  assert.ok(emptyMatch);
+  assert.deepEqual(findWords("abc", emptyMatch.words), []);
 });
 
 test("pasted code", () => {
@@ -61,7 +64,7 @@ function paste(note: string, text: string) {
     },
   };
   const clipboardData = { files: [], getData: (type: string) => (type === "text/plain" ? text : "") };
-  pasteCode({ clipboardData, preventDefault() {} } as unknown as ClipboardEvent, { cm: view } as any);
+  pasteCode({ clipboardData, defaultPrevented: false, preventDefault() {} }, view);
   return { steps, after: state.doc.sliceString(state.selection.main.head) };
 }
 

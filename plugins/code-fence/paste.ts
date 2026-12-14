@@ -1,5 +1,4 @@
-import type { EditorView } from "@codemirror/view";
-import type { Editor } from "obsidian";
+import type { EditorState, TransactionSpec } from "@codemirror/state";
 import { isFenced } from "../../shared/fence.ts";
 import { detectLanguage } from "./detect.ts";
 
@@ -13,13 +12,21 @@ export function pastedLanguage(text: string, html: string): string | null {
   return detectLanguage(text.trim());
 }
 
-export function pasteCode(event: ClipboardEvent, editor: Editor) {
+interface PasteEvent {
+  clipboardData: { files: { length: number }; getData(type: string): string } | null;
+  defaultPrevented: boolean;
+  preventDefault(): void;
+}
+
+export function pasteCode(
+  event: PasteEvent,
+  view: { state: EditorState; dispatch(spec: TransactionSpec): void },
+) {
   const clipboard = event.clipboardData;
   if (event.defaultPrevented || !clipboard || clipboard.files.length) return;
   const language = pastedLanguage(clipboard.getData("text/plain"), clipboard.getData("text/html"));
   if (!language) return;
-  const view = (editor as unknown as { cm?: EditorView }).cm;
-  if (!view || view.state.selection.ranges.length > 1) return;
+  if (view.state.selection.ranges.length > 1) return;
   const { doc } = view.state;
   const { from, to } = view.state.selection.main;
   const first = doc.lineAt(from);

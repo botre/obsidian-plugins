@@ -16,14 +16,18 @@ test("chess", () => {
 
 test("playing on a chessboard", () => {
   const start = parseBlock("").steps[0].fen;
-  assert.deepEqual([...legalMoves(start).get("e2")!], ["e3", "e4"]);
+  assert.deepEqual([...(legalMoves(start).get("e2") ?? [])], ["e3", "e4"]);
   assert.equal(playMove(start, "e2", "e4").label, "1. e4");
   assert.equal(legalMoves("8/8/8/8/8/8/8/8 w - - 0 1").size, 0);
-  assert.match(playMove("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7", "a8").san!, /a8=Q/);
+  assert.match(playMove("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7", "a8").san ?? "", /a8=Q/);
 });
 
 test("chess games", () => {
-  const last = (source: string) => parseBlock(source).steps.at(-1)!;
+  const last = (source: string) => {
+    const step = parseBlock(source).steps.at(-1);
+    assert.ok(step);
+    return step;
+  };
   const castled = last("moves: 1. e4 e5 2. Nf3 Nc6 {a comment} 3. Bb5 a6 4. O-O 1-0");
   assert.deepEqual([castled.label, castled.from, castled.to], ["4. O-O", "e1", "g1"]);
   assert.equal(

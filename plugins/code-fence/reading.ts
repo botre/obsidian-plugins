@@ -36,7 +36,8 @@ async function readSource(app: App, el: HTMLElement, context: MarkdownPostProces
 const trim = (text: string) => text.replace(/\n$/, "");
 
 function apply(code: HTMLElement, meta: Meta) {
-  const pre = code.parentElement!;
+  const pre = code.parentElement;
+  if (!pre) return;
   if (meta.title) {
     pre.classList.add("botre-code-title");
     pre.dataset.title = meta.title;
@@ -56,6 +57,11 @@ function apply(code: HTMLElement, meta: Meta) {
 
 /** Copies colored code into one element per line, keeping tokens that span several lines. */
 function splitLines(code: HTMLElement) {
+  function shallowCopy(element: Element) {
+    const clone = element.cloneNode(false);
+    if (!(clone instanceof Element)) throw new Error("Expected a token element");
+    return clone;
+  }
   const lines: HTMLElement[] = [];
   const open: Element[] = [];
   let target: Element;
@@ -64,7 +70,7 @@ function splitLines(code: HTMLElement) {
     line.className = "botre-code-line";
     lines.push(line);
     target = line;
-    for (const parent of open) target = target.appendChild(parent.cloneNode(false) as Element);
+    for (const parent of open) target = target.appendChild(shallowCopy(parent));
   };
   const copy = (node: Node) => {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -78,14 +84,15 @@ function splitLines(code: HTMLElement) {
       });
       return;
     }
+    if (!(node instanceof Element)) return;
     const outer = target;
     const before = lines.length;
-    target = target.appendChild(node.cloneNode(false) as Element);
-    open.push(node as Element);
+    target = target.appendChild(shallowCopy(node));
+    open.push(node);
     node.childNodes.forEach(copy);
     open.pop();
     if (lines.length === before) target = outer;
-    else target = open.reduce<Element>((at) => at.lastElementChild!, lines[lines.length - 1]);
+    else target = open.reduce<Element>((at) => at.lastElementChild ?? at, lines[lines.length - 1]);
   };
   newLine();
   code.childNodes.forEach(copy);
@@ -99,7 +106,8 @@ function markWords(line: HTMLElement, words: [number, number][]) {
   const nodes: [Text, number][] = [];
   let length = 0;
   while (walker.nextNode()) {
-    const node = walker.currentNode as Text;
+    const node = walker.currentNode;
+    if (!(node instanceof Text)) continue;
     nodes.push([node, length]);
     length += node.length;
   }

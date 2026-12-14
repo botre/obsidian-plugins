@@ -19,11 +19,11 @@ for (const name of readdirSync("plugins")) {
   for (const [entry, file] of [
     [join(from, "main.ts"), "main.js"],
     [engine, "engine.js"],
-  ])
+  ] as const)
     if (entry)
       await build({
         entryPoints: [entry],
-        outfile: join(out, file!),
+        outfile: join(out, file),
         bundle: true,
         minify: true,
         format: name === "tikz" && file === "engine.js" ? "iife" : "cjs",

@@ -1,25 +1,32 @@
 import { MarkdownView, Notice, Plugin } from "obsidian";
-import { lazyEngine } from "../../shared/engine";
+import { lazyEngine, hasMethods } from "../../shared/engine";
 import type * as Engine from "./engine";
 
-interface Internals {
-  commands: {
-    commands: Record<string, { checkCallback(checking: boolean): boolean | void }>;
-    executeCommandById(id: string): void;
-  };
+declare module "obsidian" {
+  interface App {
+    commands: {
+      commands: Record<string, { checkCallback(checking: boolean): boolean | void }>;
+      executeCommandById(id: string): void;
+    };
+  }
 }
-type VimWindow = { CodeMirrorAdapter?: { commands?: Record<string, unknown> } };
+declare global {
+  interface Window {
+    CodeMirrorAdapter?: { commands?: Record<string, unknown> };
+  }
+}
 
 export default class FormatterPlugin extends Plugin {
-  private engine = lazyEngine<typeof Engine>(this);
+  private engine = lazyEngine(this, (value): value is typeof Engine => hasMethods(value, "format"));
 
   onload() {
     this.app.workspace.onLayoutReady(() => this.hook());
   }
 
   private hook() {
-    const { commands } = this.app as unknown as Internals;
-    const save = commands.commands["editor:save-file"];
+    const { commands } = this.app;
+    const save = commands?.commands?.["editor:save-file"];
+    if (typeof save?.checkCallback !== "function") return;
     const original = save.checkCallback;
     save.checkCallback = (checking) => {
       if (checking || !original(true)) return original(checking);
@@ -29,7 +36,7 @@ export default class FormatterPlugin extends Plugin {
     this.register(() => (save.checkCallback = original));
 
     // Vim's :w runs this instead of Obsidian's command.
-    const vim = (window as unknown as VimWindow).CodeMirrorAdapter?.commands;
+    const vim = window.CodeMirrorAdapter?.commands;
     if (!vim) return;
     const previous = vim.save;
     vim.save = () => commands.executeCommandById("editor:save-file");

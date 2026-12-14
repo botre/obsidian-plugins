@@ -1,3 +1,4 @@
+import { scheduleNotes } from "./timing";
 import type abcjsType from "abcjs";
 import { now, play, stop, type Note } from "./synth";
 
@@ -30,7 +31,6 @@ export function mountScore(abcjs: typeof abcjsType, el: HTMLElement, source: str
   root.append(controls, paper);
   el.append(root);
 
-  // The library's types lag behind what it returns.
   const [tune] = abcjs.renderAbc(paper, source, {
     add_classes: true,
     responsive: "resize",
@@ -38,26 +38,28 @@ export function mountScore(abcjs: typeof abcjsType, el: HTMLElement, source: str
     paddingtop: 4,
     paddingbottom: 4,
     selectionColor: "currentColor",
-    clickListener: (note: any) => {
+    clickListener: (note) => {
       if (!note.midiPitches) return;
       halt();
-      play(note.midiPitches.map((p: any) => ({ pitch: p.pitch, start: 0, duration: 0.5 })));
+      play(note.midiPitches.map((p) => ({ pitch: p.pitch, start: 0, duration: 0.5 })));
     },
-  } as any) as any[];
+  });
   const sequence = tune.setUpAudio({});
   const meter = tune.getMeterFraction();
-  const seconds = tune.millisecondsPerMeasure() / 1000 / (meter.num / meter.den);
+  const seconds = tune.millisecondsPerMeasure() / 1000 / (meter.num / (meter.den ?? 4));
   const notes: Note[] = sequence.tracks
     .flat()
-    .filter((n: any) => n.cmd === "note")
-    .map((n: any) => ({ pitch: n.pitch, start: n.start * seconds, duration: n.duration * seconds }));
+    .filter((n) => n.cmd === "note")
+    .map((n) => ({ pitch: n.pitch, start: n.start * seconds, duration: n.duration * seconds }));
 
   const clear = () => paper.querySelectorAll(".botre-now").forEach((n) => n.classList.remove("botre-now"));
   tune.setTiming();
-  const timings: { at: number; elements: Element[] }[] = tune.noteTimings
-    .filter((event: any) => event.type === "event")
-    .map((event: any) => ({ at: event.milliseconds / 1000, elements: event.elements?.flat() ?? [] }));
-  const ends = tune.noteTimings.find((event: any) => event.type === "end")?.milliseconds / 1000;
+  if (!("noteTimings" in tune) || !Array.isArray(tune.noteTimings)) throw new Error("Missing score timing");
+  const events: abcjsType.NoteTimingEvent[] = tune.noteTimings;
+  const timings: { at: number; elements: Element[] }[] = events
+    .filter((event) => event.type === "event")
+    .map((event) => ({ at: event.milliseconds / 1000, elements: event.elements?.flat() ?? [] }));
+  const ends = (events.find((event) => event.type === "end")?.milliseconds ?? 0) / 1000;
   const total = ends || Math.max(0, ...notes.map((n) => n.start + n.duration));
 
   let loop = false;
@@ -70,17 +72,7 @@ export function mountScore(abcjs: typeof abcjsType, el: HTMLElement, source: str
   let lit = -1;
 
   const position = () => Math.max(from, from + (now() - origin) * speed);
-  const schedule = (start: number, at?: number) =>
-    play(
-      notes
-        .filter((note) => note.start >= start - 0.001)
-        .map((note) => ({
-          pitch: note.pitch,
-          start: (note.start - start) / speed,
-          duration: note.duration / speed,
-        })),
-      at,
-    );
+  const schedule = (start: number, at?: number) => play(scheduleNotes(notes, start, speed), at);
 
   function start(at: number) {
     cancelAnimationFrame(frame);
