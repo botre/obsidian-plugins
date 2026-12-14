@@ -28,7 +28,7 @@ async function compile(source: string) {
   const log: string[] = [];
   console.log = (...parts) => log.push(parts.join(" "));
   library.setShowConsole();
-  library.writeFileSync("input.tex", Buffer.from(source) as any);
+  library.writeFileSync("input.tex", Buffer.from(source));
   const memory = new WebAssembly.Memory({ initial: library.pages, maximum: library.pages });
   new Uint8Array(memory.buffer).set(core);
   library.setMemory(memory.buffer);
@@ -36,17 +36,17 @@ async function compile(source: string) {
   library.setFileLoader(async (path: string) => {
     const file = files.get(path.replace("/tex_files/", ""));
     if (!file) throw new Error("Missing file");
-    return file as any;
+    return file;
   });
   try {
-    const instance = await WebAssembly.instantiate(wasm, { library: library as any, env: { memory } });
+    const instance = await WebAssembly.instantiate(wasm, { library: library, env: { memory } });
     await library.executeAsync(instance.exports);
     const dvi = library.readFileSync("input.dvi");
     let html = "";
     async function* stream() {
-      yield Buffer.from(dvi) as any;
+      yield Buffer.from(dvi);
     }
-    await dvi2html(stream(), { write: (chunk: unknown) => (html += String(chunk)) } as any);
+    await dvi2html(stream(), { write: (chunk: unknown) => (html += String(chunk)) });
     if (!html.includes("<svg")) throw new Error();
     return html;
   } catch {
@@ -57,18 +57,23 @@ async function compile(source: string) {
 }
 
 let queue: Promise<void> = Promise.resolve();
-self.onmessage = ({ data }) => {
+type RequestData = { assets: [ArrayBuffer, ArrayBuffer, ArrayBuffer] } | { id: number; source: string };
+self.onmessage = ({ data }: MessageEvent<RequestData>) => {
   queue = queue.then(async () => {
     try {
-      if (data.assets) {
-        const [dump, code, tar] = await Promise.all((data.assets as ArrayBuffer[]).map(gunzip));
+      if ("assets" in data) {
+        const [dump, code, tar] = await Promise.all(data.assets.map(gunzip));
         core = dump;
-        wasm = await WebAssembly.compile(code as any);
+        wasm = await WebAssembly.compile(code);
         files = untar(tar);
       } else self.postMessage({ id: data.id, html: await compile(data.source) });
     } catch (error) {
-      const { message, log } = error as Error & { log?: string };
-      self.postMessage({ id: data.id, error: message, log });
+      const log = error instanceof Error && "log" in error ? error.log : undefined;
+      self.postMessage({
+        id: "id" in data ? data.id : undefined,
+        error: error instanceof Error ? error.message : String(error),
+        log,
+      });
     }
   });
 };

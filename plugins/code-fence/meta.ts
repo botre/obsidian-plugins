@@ -23,7 +23,7 @@ export function parseMeta(info: string): Meta | null {
   for (const part of info.replace(/^[^\s{]+/, "").matchAll(PART)) {
     found = true;
     const [text, kind, marked, title, quoted, number, braced, first, plain, word, pattern] = part;
-    if (kind) addLines(meta.lines, marked, kind as Mark);
+    if (kind === "mark" || kind === "ins" || kind === "del") addLines(meta.lines, marked, kind);
     else if (plain !== undefined) addLines(meta.lines, plain, "mark");
     else if (word) meta.words.push(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"));
     else if (pattern) {

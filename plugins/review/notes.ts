@@ -21,7 +21,7 @@ export const notesToText = (notes: ReviewNote[]) =>
     )
     .join("\n\n");
 
-export const rowText = (row: Row) => (row.after ?? row.before)!.text;
+export const rowText = (row: Row) => row.after?.text ?? row.before?.text ?? "";
 
 /** Finds the first row a comment is about, since edits elsewhere move lines. Returns -1 when it is gone. */
 export function findRow(rows: Row[], { quote, line }: Pick<ReviewNote, "quote" | "line">) {
@@ -38,7 +38,7 @@ export const lineCount = (quote: string | null) => (quote === null ? 0 : quote.s
 
 export type Kind = "A" | "D" | "M";
 
-export const noteName = (path: string) => path.split("/").at(-1)!.replace(/\.md$/, "");
+export const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
 
 export function suggestMessage(notes: { path: string; kind: Kind }[]) {
   if (!notes.length) return "Update Obsidian settings";

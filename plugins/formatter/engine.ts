@@ -7,7 +7,7 @@ import * as postcss from "prettier/plugins/postcss";
 import * as typescript from "prettier/plugins/typescript";
 import * as yaml from "prettier/plugins/yaml";
 
-const plugins = [markdown, yaml, babel, estree as any, html, postcss, typescript];
+const plugins = [markdown, yaml, babel, estree, html, postcss, typescript];
 
 export const format = (text: string, cursorOffset: number) =>
   formatWithCursor(text, { parser: "markdown", plugins, cursorOffset });

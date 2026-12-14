@@ -1,27 +1,48 @@
+type Options = Record<string, unknown>;
+
 export interface Spec {
-  data?: any[];
-  layout?: any;
-  config?: any;
+  data: unknown[];
+  layout?: Options;
+  config?: Options;
+}
+
+export interface PlotlyEngine {
+  react(el: HTMLElement, data: unknown[], layout: Options, config: Options): Promise<unknown>;
+  Plots: { resize(el: HTMLElement): void };
+  purge(el: HTMLElement): void;
+}
+
+function isOptions(value: unknown): value is Options {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function readSpec(value: unknown): Spec {
+  if (!isOptions(value) || !Array.isArray(value.data)) throw new Error("A chart needs a list of data");
+  const { data, layout, config } = value;
+  if (layout != null && !isOptions(layout)) throw new Error("Chart layout must be an object");
+  if (config != null && !isOptions(config)) throw new Error("Chart config must be an object");
+  return { data, ...(layout && { layout }), ...(config && { config }) };
 }
 
 /** Plotly 3 stopped accepting plain strings as titles, which existing notes use. */
-export function fixTitles(value: any): any {
-  if (Array.isArray(value)) return value;
-  if (!value || typeof value !== "object") return value;
+export function fixTitles(value: Options): Options {
   return Object.fromEntries(
     Object.entries(value).map(([k, v]) => [
       k,
-      k === "title" && typeof v === "string" ? { text: v } : fixTitles(v),
+      k === "title" && typeof v === "string" ? { text: v } : isOptions(v) ? fixTitles(v) : v,
     ]),
   );
 }
 
-function merge(base: any, over: any): any {
-  if (!over || typeof over !== "object" || Array.isArray(over) || !base || typeof base !== "object")
-    return over ?? base;
-  const out = { ...base };
-  for (const [k, v] of Object.entries(over)) out[k] = merge(base[k], v);
-  return out;
+function merge(base: Options, over: Options): Options {
+  const entries = Object.entries(over).filter(([, value]) => value != null);
+  const overrides = Object.fromEntries(
+    entries.map(([key, value]) => {
+      const current = base[key];
+      return [key, isOptions(current) && isOptions(value) ? merge(current, value) : value];
+    }),
+  );
+  return { ...base, ...overrides };
 }
 
 function themed(el: HTMLElement) {
@@ -70,14 +91,14 @@ function themed(el: HTMLElement) {
   return result;
 }
 
-export function drawChart(Plotly: any, el: HTMLElement, spec: Spec, style: any = {}) {
+export function drawChart(Plotly: PlotlyEngine, el: HTMLElement, spec: Spec) {
   const user = fixTitles(spec.layout ?? {});
-  const layout = merge(merge(themed(el), style), user);
-  if (layout.width > el.clientWidth) delete layout.width;
-  if (user.title && !user.margin) layout.margin.t = 48;
+  const layout = merge(themed(el), user);
+  if (typeof layout.width === "number" && layout.width > el.clientWidth) delete layout.width;
+  if (user.title && !user.margin && isOptions(layout.margin)) layout.margin.t = 48;
   const config = {
     displayModeBar: false,
     ...spec.config,
   };
-  return Plotly.react(el, fixTitles({ d: spec.data ?? [] }).d, layout, config);
+  return Plotly.react(el, spec.data, layout, config);
 }

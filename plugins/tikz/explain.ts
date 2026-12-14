@@ -25,7 +25,7 @@ export function explain(source: string, log: string, lines: number[]): Explanati
   let line = at(texLine);
   let column: number | undefined;
   if (line !== undefined) {
-    const indent = /^\s*/.exec(text[line - 1])![0].length;
+    const indent = text[line - 1].length - text[line - 1].trimStart().length;
     // TeX repeats only the end of a long line, after "...".
     const piece = read.replace(/^\.\.\./, "").trimEnd();
     const found = text[line - 1].indexOf(piece);
@@ -49,7 +49,7 @@ export function explain(source: string, log: string, lines: number[]): Explanati
     return result("A path is missing its semicolon", "Add ; at the end.");
   }
   if ((match = /I do not know the key '\/(?:tikz|pgf|pgfplots)\/([^']+)'/.exec(raw))) {
-    const name = match[1].split("/").pop()!;
+    const name = match[1].slice(match[1].lastIndexOf("/") + 1);
     const start = line === undefined ? -1 : text[line - 1].indexOf(name);
     if (start !== -1) column = start;
     return result(`There is no option called "${name}"`, suggest(name, OPTIONS));

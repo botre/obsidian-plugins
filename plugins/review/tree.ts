@@ -35,7 +35,7 @@ export function listTree(notes: { id: string; name: string }[], folded: Readonly
     let hidden = false;
     folders.forEach((folder, depth) => {
       if (!hidden && !seen.has(folder))
-        nodes.push({ id: folder, name: folder.split("/").at(-2)!, depth, isFolder: true });
+        nodes.push({ id: folder, name: folder.split("/")[depth], depth, isFolder: true });
       seen.add(folder);
       hidden ||= folded.has(folder);
     });

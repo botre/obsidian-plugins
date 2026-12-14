@@ -22,7 +22,8 @@ export default class CodeFencePlugin extends Plugin {
     });
     this.registerEvent(
       this.app.workspace.on("editor-paste", (event, editor) => {
-        if (!this.plainPaste) pasteCode(event, editor);
+        if (!this.plainPaste && "cm" in editor && editor.cm instanceof EditorView)
+          pasteCode(event, editor.cm);
       }),
     );
 

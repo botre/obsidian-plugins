@@ -1,3 +1,7 @@
 allowBuilds:
   es5-ext: false
   esbuild: true
+
+# SVGO still requests css-what 6 through node-tikzjax. The parser fixes start at 8.1.
+overrides:
+  css-what@6: 8.1.0

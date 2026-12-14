@@ -164,7 +164,7 @@ export class Git {
     try {
       return await readFile(join(this.root, path));
     } catch (error) {
-      const { code } = error as NodeJS.ErrnoException;
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
       if (code === "ENOENT" || code === "ENOTDIR") return null;
       throw error;
     }
@@ -245,7 +245,7 @@ export class Git {
       try {
         return await writeFile(file, content, { flag: "wx" });
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
         stamp++;
       }
     }

@@ -1,17 +1,27 @@
 import { parseYaml, Plugin } from "obsidian";
 import { registerBlock } from "../../shared/block";
-import { lazyEngine } from "../../shared/engine";
-import { drawChart, type Spec } from "./chart";
+import { lazyEngine, hasMethods } from "../../shared/engine";
+import { drawChart, readSpec, type PlotlyEngine, type Spec } from "./chart";
 import { parsePlot, plotSpec } from "./formula";
 
 export default class PlotPlugin extends Plugin {
-  private engine = lazyEngine<{ default: any }>(this);
+  private engine = lazyEngine(
+    this,
+    (value): value is { default: PlotlyEngine } =>
+      typeof value === "object" &&
+      value !== null &&
+      "default" in value &&
+      hasMethods(value.default, "react", "purge") &&
+      typeof value.default === "object" &&
+      value.default !== null &&
+      "Plots" in value.default &&
+      hasMethods(value.default.Plots, "resize"),
+  );
 
   onload() {
     registerBlock(this, "plotly", async (source, el) => {
-      const read = () => parseYaml(source.replace(/\t/g, "  ")) as Spec;
-      if (!Array.isArray(read()?.data)) throw new Error("A chart needs a list of data");
-      return (await this.mount(el, read)).destroy;
+      const spec = readSpec(parseYaml(source.replace(/\t/g, "  ")));
+      return (await this.mount(el, () => structuredClone(spec))).destroy;
     });
 
     registerBlock(this, "plot", async (source, el) => {
