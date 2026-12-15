@@ -1,5 +1,15 @@
 import { build } from "esbuild";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { emoji } from "./emoji.ts";
@@ -29,7 +39,7 @@ for (const name of readdirSync("plugins")) {
         format: name === "tikz" && file === "engine.js" ? "iife" : "cjs",
         target: "es2022",
         loader: { ".svg": "text" },
-        external: ["obsidian", "@codemirror/*", "node:*"],
+        external: ["obsidian", "@codemirror/*", "node:*", "sherpa-onnx-node"],
         define: { global: "globalThis", "process.env.NODE_ENV": '"production"' },
         inject: name === "tikz" && file === "engine.js" ? [join(from, "buffer.ts")] : [],
         alias: name === "tikz" ? { buffer: "buffer/" } : {},
@@ -43,6 +53,7 @@ for (const name of readdirSync("plugins")) {
     cpSync(join(root, "tex"), join(out, "tex"), { recursive: true });
     cpSync(join(root, "css/bakoma/ttf"), join(out, "fonts"), { recursive: true });
   }
+  if (name === "dictation") copySherpa(out);
   console.log(`${id}: ${Math.round(statSync(join(out, "main.js")).size / 1024)} KB at startup`);
 }
 
@@ -51,4 +62,20 @@ if (vault) {
   if (!existsSync(config)) throw new Error(`${vault} is not an Obsidian vault`);
   cpSync("dist", join(config, "plugins"), { recursive: true });
   cpSync("themes", join(config, "themes"), { recursive: true });
+}
+
+/** Native code cannot be bundled, so it is copied with the package for this system. */
+function copySherpa(out: string) {
+  const to = join(out, "node_modules");
+  mkdirSync(to);
+  // A vault can be a Git repository, and this is too big for it.
+  writeFileSync(join(to, ".gitignore"), "*\n");
+  // Node.js runs engine.js by itself, and looks here to know what kind of module it is.
+  writeFileSync(join(out, "package.json"), '{ "type": "commonjs" }\n');
+  const root = realpathSync(dirname(require.resolve("sherpa-onnx-node")));
+  const { optionalDependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  for (const name of ["sherpa-onnx-node", ...Object.keys(optionalDependencies)]) {
+    const from = join(root, "..", name);
+    if (existsSync(from)) cpSync(realpathSync(from), join(to, name), { recursive: true });
+  }
 }
