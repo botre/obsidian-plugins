@@ -1,0 +1,9 @@
+{
+  "id": "botre-dictation",
+  "name": "Dictation",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Hold Space to dictate, with a live preview and a local speech model.",
+  "author": "Botre",
+  "isDesktopOnly": true
+}

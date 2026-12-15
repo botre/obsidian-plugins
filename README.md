@@ -13,6 +13,7 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | [Emoji](#emoji)                           | Finds and inserts emoji and symbols         |
 | [Reveal active file](#reveal-active-file) | Jumps to the open note in the file explorer |
 | [Review](#review)                         | Reviews, stages, commits and pushes changes |
+| [Dictation](#dictation)                   | Types what you say while you hold Space     |
 
 ## Plot
 
@@ -197,6 +198,46 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 - Files in `.obsidian` are grouped as one item, which cannot be discarded here. The window layout in
   `workspace.json` is left out, since it changes all the time.
 - It does not pull. When the remote has newer commits, pull them with Git first.
+
+## Dictation
+
+Hold `Space` in a note and talk. The cursor turns into a rainbow block while the microphone is on, and the words appear
+as you speak. Let go to write them into the note. A tap still types a space.
+
+- Press `Esc` while you hold `Space` to throw the words away.
+- Undo once to remove a whole dictation.
+- `Dictation: Switch language` goes to the next language. The settings list them, `en` and `fr` at first.
+- In Vim mode it works in insert mode only.
+- The model loads on first use and is unloaded after ten idle minutes. Audio stays on this computer, unless you set up
+  an engine that sends it elsewhere.
+
+### Choosing a model
+
+It needs Node.js and a model. Any streaming model from
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) works, such as
+`sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-160ms-int8`, which knows English and French. Unpack one, and put the path
+of its folder in the settings.
+
+The plugin works out the kind of model from its files. For one that needs other options, add a `dictation.json` to its
+folder with the fields of sherpa-onnx's `OnlineRecognizerConfig`:
+
+```json
+{ "featConfig": { "featureDim": 128 }, "modelConfig": { "numThreads": 4 } }
+```
+
+### Using another engine
+
+Set the engine to **Custom command** to run any program instead. It reads one JSON object per line and answers in the
+same way. Audio is 16 kHz mono, as base64 of signed 16-bit little-endian samples.
+
+| To the engine                                  | From the engine                                |
+| ---------------------------------------------- | ---------------------------------------------- |
+| `{"type": "start", "id": 1, "language": "en"}` | `{"type": "partial", "id": 1, "text": "Hel"}`  |
+| `{"type": "audio", "id": 1, "data": "…"}`      | `{"type": "final", "id": 1, "text": "Hello."}` |
+| `{"type": "stop", "id": 1}`                    | `{"type": "error", "message": "…"}`            |
+| `{"type": "cancel", "id": 1}`                  |                                                |
+
+Each `text` is the whole transcript so far. An engine without a live preview sends only `final`.
 
 ## Development
 

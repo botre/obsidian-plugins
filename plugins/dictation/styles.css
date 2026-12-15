@@ -1,0 +1,56 @@
+.botre-dictation-text {
+  color: var(--text-faint);
+}
+
+.botre-dictation-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+  background-color: var(--text-faint);
+}
+
+.botre-dictation.is-recording .botre-dictation-cursor {
+  animation: botre-dictation-rainbow 2.4s linear infinite;
+}
+
+/* The block stands in for the cursor. */
+.botre-dictating .cm-content {
+  caret-color: transparent !important;
+}
+.botre-dictating :is(.cm-cursorLayer, .cm-vimCursorLayer) {
+  display: none;
+}
+
+@keyframes botre-dictation-rainbow {
+  0%,
+  100% {
+    background-color: var(--color-red);
+  }
+  14% {
+    background-color: var(--color-orange);
+  }
+  28% {
+    background-color: var(--color-yellow);
+  }
+  42% {
+    background-color: var(--color-green);
+  }
+  57% {
+    background-color: var(--color-cyan);
+  }
+  71% {
+    background-color: var(--color-blue);
+  }
+  85% {
+    background-color: var(--color-purple);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botre-dictation.is-recording .botre-dictation-cursor {
+    animation: none;
+    background-color: var(--color-red);
+  }
+}
