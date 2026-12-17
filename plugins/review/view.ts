@@ -243,13 +243,17 @@ export class ReviewView extends ItemView {
       return el;
     }
     const ahead = this.plugin.status?.ahead ?? 0;
+    const { busy } = this.plugin;
+    const commits = `${ahead} ${ahead === 1 ? "commit" : "commits"}`;
     el.createEl("h2", { text: "Nothing to review" });
     el.createEl("p", {
-      text: ahead
-        ? `${ahead} ${ahead === 1 ? "commit is" : "commits are"} waiting to be pushed.`
-        : "Your vault matches the last commit.",
+      text: busy
+        ? `Pushing ${commits}…`
+        : ahead
+          ? `${commits} ${ahead === 1 ? "is" : "are"} waiting to be pushed.`
+          : "Your vault matches the last commit.",
     });
-    if (ahead) button(el, "Push", () => this.plugin.push(), "p", "mod-cta");
+    if (busy || ahead) pushButton(el, busy, "mod-cta", () => this.plugin.push());
     return el;
   }
 
@@ -267,8 +271,7 @@ export class ReviewView extends ItemView {
     this.top.createDiv("botre-review-space");
     const staged = entries.some((e) => e.staged);
     button(this.top, "Commit", () => this.plugin.commit(), "c", staged ? "mod-cta" : "");
-    if (busy || status?.ahead)
-      button(this.top, busy || "Push", () => this.plugin.push(), "p", staged ? "" : "mod-cta");
+    if (busy || status?.ahead) pushButton(this.top, busy, staged ? "" : "mod-cta", () => this.plugin.push());
   }
 
   private renderSection(entry: Entry) {
@@ -814,4 +817,13 @@ function writeLine(el: HTMLElement, text: string, parts: Merged[] = [{ kind: "sa
       else if (piece) target.appendText(piece);
     }
   }
+}
+
+/** While a push runs, the button says so and spins, so that the view does not look frozen. */
+function pushButton(parent: HTMLElement, busy: string, cls: string, run: () => unknown) {
+  if (!busy) return button(parent, "Push", run, "p", cls);
+  const el = parent.createEl("button", { cls: `${cls} botre-review-busy`, attr: { disabled: "" } });
+  setIcon(el.createSpan(), "loader-circle");
+  el.createSpan({ text: busy });
+  return el;
 }

@@ -387,11 +387,14 @@ export default class ReviewPlugin extends Plugin {
     if (this.status && !this.status.hasRemote) return new Notice("This vault has no remote to push to");
     if (!this.status?.ahead) return new Notice("There is nothing to push");
     this.setBusy("Pushing…");
+    // Stays up until Git is done, since a push can take a while and may start from the palette.
+    const notice = new Notice("Pushing…", 0);
     await this.act(async () => {
       try {
         await this.repository.push();
         new Notice("Pushed");
       } finally {
+        notice.hide();
         this.busy = "";
       }
     });

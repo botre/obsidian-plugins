@@ -8,12 +8,13 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | [Music](#music)                           | Draws scores and plays them                 |
 | [Chessboard](#chessboard)                 | Shows positions, steps through moves, plays |
 | [TikZ](#tikz)                             | Draws TeX diagrams                          |
-| [Formatter](#formatter)                   | Formats a note on save                      |
+| [Formatter](#formatter)                   | Formats a note on save, or the whole vault  |
 | [Code fence](#code-fence)                 | Labels, highlights and pastes code          |
 | [Emoji](#emoji)                           | Finds and inserts emoji and symbols         |
 | [Reveal active file](#reveal-active-file) | Jumps to the open note in the file explorer |
 | [Review](#review)                         | Reviews, stages, commits and pushes changes |
 | [Dictation](#dictation)                   | Types what you say while you hold Space     |
+| [Tidy](#tidy)                             | Deletes empty notes and folders             |
 
 ## Plot
 
@@ -127,6 +128,10 @@ Write a full TeX document body:
 Save with `Ctrl+S`, or `:w` in Vim mode, to format the note with Prettier. It tidies Markdown, tables,
 frontmatter, and JS, TS, JSON, YAML, HTML and CSS code blocks. A note that cannot be parsed is left as it was.
 
+- `Formatter: Format` formats the open note without saving it.
+- `Formatter: Format vault` formats every note, after asking. It ends with how many changed, and names any that could
+  not be parsed.
+
 ## Code fence
 
 Leave a code block that has no language, and the plugin adds one. It leaves the block alone when unsure.
@@ -193,6 +198,7 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 - Click a line to edit it. Press `Enter` to save or `Esc` to cancel.
 - Hover a line and press `+` to leave a review note. Drag the `+` up or down to cover more lines. **Copy all** copies each one with its file name and line.
   Review notes are temporary: they go when you clear them or close Obsidian.
+- A push shows a spinner on its button, and a notice until Git is done.
 - Discarding keeps a copy for 30 days, in `.git/botre-review`. Run `Review: Restore a discarded note` to get
   one back.
 - Files in `.obsidian` are grouped as one item, which cannot be discarded here. The window layout in
@@ -238,6 +244,12 @@ same way. Audio is 16 kHz mono, as base64 of signed 16-bit little-endian samples
 | `{"type": "cancel", "id": 1}`                  |                                                |
 
 Each `text` is the whole transcript so far. An engine without a live preview sends only `final`.
+
+## Tidy
+
+`Tidy: Delete empty notes and folders` lists every note with nothing but whitespace in it, and every folder with no
+file left inside, then moves them to the trash once you agree. A note that is open in a tab stays, such as today's
+daily note before you write in it. Links to a deleted note are not checked.
 
 ## Development
 
