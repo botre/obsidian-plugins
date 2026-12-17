@@ -1,4 +1,5 @@
-import { MarkdownView, Notice, Plugin } from "obsidian";
+import { MarkdownView, Notice, Plugin, type TFile } from "obsidian";
+import { confirm } from "../../shared/confirm";
 import { lazyEngine, hasMethods } from "../../shared/engine";
 import type * as Engine from "./engine";
 
@@ -19,8 +20,19 @@ declare global {
 export default class FormatterPlugin extends Plugin {
   private engine = lazyEngine(this, (value): value is typeof Engine => hasMethods(value, "format"));
 
+  private formattingVault = false;
+
   onload() {
     this.app.workspace.onLayoutReady(() => this.hook());
+    this.addCommand({
+      id: "format",
+      name: "Format",
+      editorCheckCallback: (checking) => {
+        if (!checking) void this.format();
+        return true;
+      },
+    });
+    this.addCommand({ id: "format-vault", name: "Format vault", callback: () => this.formatVault() });
   }
 
   private hook() {
@@ -74,6 +86,61 @@ export default class FormatterPlugin extends Plugin {
     } catch (error) {
       console.error(error);
       new Notice("This note could not be formatted");
+    }
+  }
+
+  private async formatVault() {
+    if (this.formattingVault) return new Notice("The vault is already being formatted");
+    const files = this.app.vault.getMarkdownFiles();
+    const yes = await confirm(this.app, {
+      title: "Format vault",
+      text: `Prettier will rewrite ${files.length} ${files.length === 1 ? "note" : "notes"}. A note that cannot be parsed is left as it was.`,
+      action: "Format",
+    });
+    if (!yes) return;
+    this.formattingVault = true;
+    const progress = new Notice("Formatting the vault…", 0);
+    try {
+      const engine = await this.engine();
+      // Write what is still being typed, so that it is formatted too and not overwritten.
+      for (const leaf of this.app.workspace.getLeavesOfType("markdown"))
+        if (leaf.view instanceof MarkdownView) await leaf.view.save();
+      let changed = 0;
+      const failed: TFile[] = [];
+      let yielded = performance.now();
+      for (const [i, file] of files.entries()) {
+        // Lets Obsidian draw now and then, so that it does not freeze.
+        if (performance.now() - yielded > 50) {
+          progress.setMessage(`Formatting ${i + 1} of ${files.length}…`);
+          await new Promise((resolve) => setTimeout(resolve));
+          yielded = performance.now();
+        }
+        try {
+          const before = await this.app.vault.cachedRead(file);
+          const { formatted } = await engine.format(before, 0);
+          if (formatted !== before) {
+            // The note may have changed while Prettier was working.
+            await this.app.vault.process(file, (now) => (now === before ? formatted : now));
+            changed++;
+          }
+        } catch (error) {
+          console.error(file.path, error);
+          failed.push(file);
+        }
+      }
+      const parts = [`Formatted ${changed} of ${files.length} notes`];
+      if (failed.length) {
+        const names = failed.slice(0, 5).map((f) => f.path);
+        if (failed.length > 5) names.push(`and ${failed.length - 5} more, listed in the console`);
+        parts.push(`${failed.length} could not be parsed: ${names.join(", ")}`);
+      }
+      new Notice(parts.join(". "), failed.length ? 0 : 5000);
+    } catch (error) {
+      console.error(error);
+      new Notice("The vault could not be formatted");
+    } finally {
+      progress.hide();
+      this.formattingVault = false;
     }
   }
 }

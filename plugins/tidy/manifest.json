@@ -1,0 +1,9 @@
+{
+  "id": "botre-tidy",
+  "name": "Tidy",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Deletes empty notes and folders.",
+  "author": "Botre",
+  "isDesktopOnly": false
+}

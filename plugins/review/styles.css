@@ -419,6 +419,21 @@ button.botre-review-quiet.is-D {
   text-align: center;
 }
 
+.botre-review-busy {
+  gap: var(--size-4-2);
+  cursor: progress;
+}
+
+.botre-review-busy svg {
+  animation: botre-review-spin 1s linear infinite;
+}
+
+@keyframes botre-review-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .botre-review-commit input {
   width: 100%;
 }
