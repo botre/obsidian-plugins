@@ -169,9 +169,16 @@ export default class DictationPlugin extends Plugin {
   }
 }
 
+declare module "@codemirror/view" {
+  interface EditorView {
+    /** Obsidian's Vim mode keeps its state here. */
+    cm?: { state?: { vim?: { insertMode?: boolean } } };
+  }
+}
+
 /** Outside insert mode, Space moves the cursor in Vim. */
 function isVimCommand(view: EditorView) {
-  const vim = "cm" in view && (view.cm as { state?: { vim?: { insertMode?: boolean } } })?.state?.vim;
+  const vim = view.cm?.state?.vim;
   return Boolean(vim && !vim.insertMode);
 }
 

@@ -1,6 +1,6 @@
 import { ItemView, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
-import { guest, KEYS, PREFIX, type Message, type State } from "./guest.ts";
-import { embedUrl, formatTime, watchUrl, type Video } from "./parse.ts";
+import { guest, KEYS, PREFIX, readMessage, type State } from "./guest.ts";
+import { embedUrl, formatTime, readVideo, watchUrl, type Video } from "./parse.ts";
 
 export const VIEW = "botre-youtube";
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -79,11 +79,15 @@ export class YouTubeView extends ItemView {
   }
 
   async setState(state: unknown, result: ViewStateResult) {
-    const saved = (state ?? {}) as Partial<Saved> & { play?: boolean };
-    if (typeof saved.flipped === "boolean") this.flipped = saved.flipped;
-    if (saved.video && saved.video !== this.video) {
-      this.video = saved.video;
-      this.autoplay = saved.play === true;
+    const saved = typeof state === "object" && state !== null ? state : {};
+    const flipped: unknown = Reflect.get(saved, "flipped");
+    if (typeof flipped === "boolean") this.flipped = flipped;
+    // Obsidian may hand back the state this pane gave it, and that video is already loaded.
+    const raw: unknown = Reflect.get(saved, "video");
+    const video = raw === this.video ? null : readVideo(raw);
+    if (video) {
+      this.video = video;
+      this.autoplay = Reflect.get(saved, "play") === true;
       this.loadVideo();
     }
     this.renderBar();
@@ -143,12 +147,8 @@ export class YouTubeView extends ItemView {
   }
 
   private onMessage(text: string) {
-    let message: Message;
-    try {
-      message = JSON.parse(text) as Message;
-    } catch {
-      return;
-    }
+    const message = readMessage(text);
+    if (!message) return;
     if (message.kind === "state") this.setPlayerState(message.state);
     else if (message.key === "h") void this.toggleFlip();
   }

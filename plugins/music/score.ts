@@ -1,4 +1,4 @@
-import { scheduleNotes } from "./timing";
+import { lastStarted, scheduleNotes } from "./timing";
 import type abcjsType from "abcjs";
 import { mountControls, silence } from "./player";
 import { play, type Note } from "./synth";
@@ -36,9 +36,9 @@ export function mountScore(abcjs: typeof abcjsType, el: HTMLElement, source: str
   tune.setTiming();
   if (!("noteTimings" in tune) || !Array.isArray(tune.noteTimings)) throw new Error("Missing score timing");
   const events: abcjsType.NoteTimingEvent[] = tune.noteTimings;
-  const timings: { at: number; elements: Element[] }[] = events
+  const timings: { start: number; elements: Element[] }[] = events
     .filter((event) => event.type === "event")
-    .map((event) => ({ at: event.milliseconds / 1000, elements: event.elements?.flat() ?? [] }));
+    .map((event) => ({ start: event.milliseconds / 1000, elements: event.elements?.flat() ?? [] }));
   const ends = (events.find((event) => event.type === "end")?.milliseconds ?? 0) / 1000;
   let lit = -1;
 
@@ -46,8 +46,7 @@ export function mountScore(abcjs: typeof abcjsType, el: HTMLElement, source: str
     total: ends || Math.max(0, ...notes.map((n) => n.start + n.duration)),
     schedule: (from, speed, at) => play(scheduleNotes(notes, from, speed), at),
     light(position) {
-      const current =
-        position === undefined ? -1 : timings.findLastIndex((event) => event.at <= position + 0.005);
+      const current = lastStarted(timings, position);
       if (current === lit) return;
       lit = current;
       clear();

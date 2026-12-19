@@ -3,7 +3,7 @@ import { parseSheet, timeline, type Cell, type Chord } from "./chords.ts";
 import { diagram } from "./diagram.ts";
 import type { mountControls, silence } from "./player.ts";
 import type { Strum, strum } from "./synth.ts";
-import { scheduleNotes } from "./timing.ts";
+import { lastStarted, scheduleNotes } from "./timing.ts";
 import { pitches, voicings, type Database, type Voicing } from "./voicing.ts";
 
 const NEXT =
@@ -169,7 +169,7 @@ export function mountChords(stage: Stage, el: HTMLElement, source: string) {
       total,
       schedule: (from, speed, at) => stage.strum(strums(from, speed), at),
       light(position) {
-        const now = position === undefined ? -1 : times.findLastIndex((t) => t.start <= position + 0.005);
+        const now = lastStarted(times, position);
         if (now === lit) return;
         light(false);
         lit = now;

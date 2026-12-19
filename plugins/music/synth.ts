@@ -6,6 +6,9 @@ export interface Note {
   duration: number;
 }
 
+/** The frequency of a MIDI pitch, where 69 is A at 440 Hz. */
+const frequency = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12);
+
 let context: AudioContext | undefined;
 let wave: PeriodicWave;
 let output: GainNode | undefined;
@@ -36,7 +39,7 @@ export function play(notes: Note[], at?: number) {
     const end = at + Math.max(note.duration, 0.12);
     const tone = ctx.createOscillator();
     tone.setPeriodicWave(wave);
-    tone.frequency.value = 440 * 2 ** ((note.pitch - 69) / 12);
+    tone.frequency.value = frequency(note.pitch);
     const filter = ctx.createBiquadFilter();
     filter.frequency.setValueAtTime(5200, at);
     filter.frequency.exponentialRampToValueAtTime(1100, at + 0.6);
@@ -64,7 +67,7 @@ const strings = new Map<number, AudioBuffer>();
 function string(ctx: AudioContext, pitch: number) {
   let buffer = strings.get(pitch);
   if (!buffer) {
-    const samples = pluck(440 * 2 ** ((pitch - 69) / 12), ctx.sampleRate, 6);
+    const samples = pluck(frequency(pitch), ctx.sampleRate, 6);
     buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.copyToChannel(samples, 0);
     strings.set(pitch, buffer);

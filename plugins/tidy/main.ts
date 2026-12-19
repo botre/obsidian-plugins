@@ -1,5 +1,6 @@
 import { MarkdownView, Notice, Plugin, TFile, TFolder, type TAbstractFile } from "obsidian";
 import { confirm } from "../../shared/confirm";
+import { plural } from "../../shared/plural";
 import { emptyFolders, isEmpty } from "./empty";
 
 export default class TidyPlugin extends Plugin {
@@ -38,9 +39,10 @@ export default class TidyPlugin extends Plugin {
 
     const targets: TAbstractFile[] = [...notes, ...folders];
     if (!targets.length) return new Notice("There are no empty notes or folders");
-    const summary = [count(notes.length, "note"), count(folders.length, "folder")]
-      .filter(Boolean)
-      .join(" and ");
+    const summary = [
+      ...(notes.length ? [plural(notes.length, "note")] : []),
+      ...(folders.length ? [plural(folders.length, "folder")] : []),
+    ].join(" and ");
     const yes = await confirm(this.app, {
       title: "Delete empty notes and folders",
       text: `${summary} will go to the trash.`,
@@ -69,5 +71,3 @@ export default class TidyPlugin extends Plugin {
 }
 
 const MAX_BLANK = 4096;
-
-const count = (n: number, noun: string) => (n ? `${n} ${noun}${n === 1 ? "" : "s"}` : "");
