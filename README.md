@@ -200,7 +200,7 @@ def attack(t, a=0.01):
 - Search by meaning too, such as `:celebrate` or `:deadline`.
 - Symbols are mixed in: arrows, math, Greek and music, such as `:alpha`, `:approx` or `:flat`.
 - Emoji you used recently come first.
-- It stays out of the way inside code.
+- It does nothing inside fenced code blocks or inline code.
 
 ## Reveal active file
 
@@ -233,7 +233,7 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 - Discarding keeps a copy for 30 days, in `.git/botre-review`. Run `Review: Restore a discarded note` to get
   one back.
 - Files in `.obsidian` are grouped as one item, which cannot be discarded here. The window layout in
-  `workspace.json` is left out, since it changes all the time.
+  `workspace.json` is left out, since Obsidian rewrites it whenever a pane moves.
 - It does not pull. When the remote has newer commits, pull them with Git first.
 
 ## Dictation
@@ -243,7 +243,7 @@ as you speak. Let go to write them into the note. A tap still types a space.
 
 - Press `Esc` while you hold `Space` to throw the words away.
 - Undo once to remove a whole dictation.
-- `Dictation: Switch language` goes to the next language. The settings list them, `en` and `fr` at first.
+- `Dictation: Switch language` goes to the next language. The settings list them, `en` and `fr` by default.
 - In Vim mode it works in insert mode only.
 - The model loads on first use and is unloaded after ten idle minutes. Audio stays on this computer, unless you set up
   an engine that sends it elsewhere.
