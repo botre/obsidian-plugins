@@ -19,7 +19,7 @@ export default class TidyPlugin extends Plugin {
     for (const leaf of workspace.getLeavesOfType("markdown"))
       if (leaf.view instanceof MarkdownView && leaf.view.file) open.add(leaf.view.file.path);
 
-    // Only a small note can be blank, so the rest are never read.
+    // A blank note is almost always small, so notes over 4 KB are not read.
     const small = vault.getMarkdownFiles().filter((f) => f.stat.size <= MAX_BLANK && !open.has(f.path));
     const texts = await Promise.all(small.map((f) => (f.stat.size ? vault.cachedRead(f) : "")));
     const notes = small.filter((_, i) => isEmpty(texts[i]));

@@ -35,7 +35,7 @@ const KEEP_BACKUPS_MS = 30 * 24 * 60 * 60 * 1000;
 export const isDirty = (item: Item) => item.y !== ".";
 export const isStaged = (item: Item) => item.x !== ".";
 
-/** What a file will be once staged, unstaged or discarded. Git has the last word. Null is unchanged. */
+/** What a file will be once staged, unstaged or discarded. Git's next status replaces the guess. Null is unchanged. */
 export function afterStage(item: Item): Item {
   if (!isDirty(item)) return item;
   const x = item.y === "?" ? (item.head ? "M" : "A") : item.x === "A" ? "A" : item.y;
