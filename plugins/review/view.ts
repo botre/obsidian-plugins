@@ -5,6 +5,7 @@ import type ReviewPlugin from "./main.ts";
 import type { Entry } from "./main.ts";
 import { findRow, lineCount, type ReviewNote, rowText } from "./notes.ts";
 import { foldersOf, isFolder, isInside } from "./tree.ts";
+import { plural } from "../../shared/plural.ts";
 import { button } from "./ui.ts";
 
 export const VIEW = "botre-review";
@@ -244,7 +245,7 @@ export class ReviewView extends ItemView {
     }
     const ahead = this.plugin.status?.ahead ?? 0;
     const { busy } = this.plugin;
-    const commits = `${ahead} ${ahead === 1 ? "commit" : "commits"}`;
+    const commits = plural(ahead, "commit");
     el.createEl("h2", { text: "Nothing to review" });
     el.createEl("p", {
       text: busy
@@ -302,7 +303,8 @@ export class ReviewView extends ItemView {
 
     const content = this.contents.get(entry.id);
     const text = content && isText(content);
-    if (entry.settings) header.createSpan({ cls: "botre-review-hint", text: files(entry.items.length) });
+    if (entry.settings)
+      header.createSpan({ cls: "botre-review-hint", text: plural(entry.items.length, "file") });
     else if (text) {
       const { added, removed } = countWords(this.rowsOf(content));
       const stat = header.createSpan({
@@ -342,7 +344,7 @@ export class ReviewView extends ItemView {
       row.createSpan({ cls: `botre-review-kind is-${kind}`, text: kind });
       row.createSpan({ cls: "botre-review-name", text: item.path });
     }
-    if (shown.length > 200) body.createEl("p", { text: `And ${files(shown.length - 200)} more` });
+    if (shown.length > 200) body.createEl("p", { text: `And ${plural(shown.length - 200, "file")} more` });
   }
 
   private renderFile(body: HTMLElement, entry: Entry, { after }: Content) {
@@ -797,8 +799,6 @@ const equal = (a: Content, b: Content) =>
 /** Git's own test: a file with a zero byte near the start is not text. */
 const isText = ({ before, after }: Content) =>
   [before, after].every((content) => !content?.subarray(0, 8000).includes(0));
-
-const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
 
 function fit(area: HTMLTextAreaElement) {
   area.setCssStyles({ height: "auto" });

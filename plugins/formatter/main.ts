@@ -1,6 +1,8 @@
 import { MarkdownView, Notice, Plugin, type TFile } from "obsidian";
 import { confirm } from "../../shared/confirm";
 import { lazyEngine, hasMethods } from "../../shared/engine";
+import { plural } from "../../shared/plural";
+import { changedRange } from "./change";
 import type * as Engine from "./engine";
 
 declare module "obsidian" {
@@ -68,20 +70,8 @@ export default class FormatterPlugin extends Plugin {
       ).format(before, editor.posToOffset(editor.getCursor()));
       // The note may have changed while Prettier was working.
       if (formatted === before || editor.getValue() !== before) return;
-      let start = 0;
-      while (start < before.length && before[start] === formatted[start]) start++;
-      let end = 0;
-      const room = Math.min(before.length, formatted.length) - start;
-      while (end < room && before[before.length - 1 - end] === formatted[formatted.length - 1 - end]) end++;
-      editor.transaction({
-        changes: [
-          {
-            from: editor.offsetToPos(start),
-            to: editor.offsetToPos(before.length - end),
-            text: formatted.slice(start, formatted.length - end),
-          },
-        ],
-      });
+      const { from, to, text } = changedRange(before, formatted);
+      editor.transaction({ changes: [{ from: editor.offsetToPos(from), to: editor.offsetToPos(to), text }] });
       editor.setCursor(editor.offsetToPos(cursorOffset));
     } catch (error) {
       console.error(error);
@@ -94,7 +84,7 @@ export default class FormatterPlugin extends Plugin {
     const files = this.app.vault.getMarkdownFiles();
     const yes = await confirm(this.app, {
       title: "Format vault",
-      text: `Prettier will rewrite ${files.length} ${files.length === 1 ? "note" : "notes"}. A note that cannot be parsed is left as it was.`,
+      text: `Prettier will rewrite ${plural(files.length, "note")}. A note that cannot be parsed is left as it was.`,
       action: "Format",
     });
     if (!yes) return;

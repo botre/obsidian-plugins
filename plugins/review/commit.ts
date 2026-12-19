@@ -1,5 +1,6 @@
 import { Modal } from "obsidian";
 import type ReviewPlugin from "./main.ts";
+import { plural } from "../../shared/plural.ts";
 import { suggestMessage } from "./notes.ts";
 
 export class CommitModal extends Modal {
@@ -27,7 +28,7 @@ export class CommitModal extends Modal {
     if (this.message === this.suggested) this.message = suggestion;
     this.suggested = suggestion;
 
-    this.setTitle(`Commit ${count(staged.length)}`);
+    this.setTitle(`Commit ${plural(staged.length, "note")}`);
     this.contentEl.empty();
     const input = this.contentEl.createEl("input", {
       type: "text",
@@ -47,7 +48,9 @@ export class CommitModal extends Modal {
     }
     const left = entries.filter((e) => e.dirty).length;
     if (left)
-      this.contentEl.createEl("p", { text: `${count(left)} still to review. Those changes stay out.` });
+      this.contentEl.createEl("p", {
+        text: `${plural(left, "note")} still to review. Those changes stay out.`,
+      });
 
     const submit = (push: boolean) => {
       if (!this.message.trim()) return input.focus();
@@ -69,5 +72,3 @@ export class CommitModal extends Modal {
     input.select();
   }
 }
-
-const count = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
