@@ -280,7 +280,8 @@ Each `text` is the whole transcript so far. An engine without a live preview sen
 
 `Tidy: Delete empty notes and folders` lists every note with nothing but whitespace in it, and every folder with no
 file left inside, then moves them to the trash once you agree. A note that is open in a tab stays, such as today's
-daily note before you write in it. Links to a deleted note are not checked.
+daily note before you write in it. A note over 4 KB (4096 bytes) is never read, so it stays even if it holds only
+whitespace. Links to a deleted note are not checked.
 
 ## YouTube
 
