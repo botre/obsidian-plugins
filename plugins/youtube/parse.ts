@@ -42,6 +42,18 @@ export function parseVideo(address: string): Video | null {
   return { id, list, start: parseTime(time) };
 }
 
+const isText = (value: unknown): value is string | null => value === null || typeof value === "string";
+
+/** Reads a video saved in a pane's state, which may come from an older version of the plugin. */
+export function readVideo(value: unknown): Video | null {
+  if (typeof value !== "object" || value === null) return null;
+  const id: unknown = Reflect.get(value, "id");
+  const list: unknown = Reflect.get(value, "list");
+  const start: unknown = Reflect.get(value, "start");
+  if (!isText(id) || !isText(list) || (!id && !list) || (id !== null && !ID.test(id))) return null;
+  return { id, list, start: typeof start === "number" && start > 0 ? start : 0 };
+}
+
 /** Reads `90`, `90s`, `1m30s`, `1h2m3s` or `1:30` as seconds. Anything else is 0. */
 export function parseTime(text: string | null): number {
   if (!text) return 0;

@@ -5,6 +5,7 @@ import { lazyEngine, hasMethods } from "../../shared/engine";
 import type * as Chords from "./engine.chords";
 import { mountControls, silence } from "./player";
 import { mountScore } from "./score";
+import { readShapes } from "./shapes";
 import { close, strum } from "./synth";
 
 export default class MusicPlugin extends Plugin {
@@ -40,9 +41,5 @@ export default class MusicPlugin extends Plugin {
     });
   }
 
-  private loadShapes = () =>
-    (this.shapes ??= this.loadData().then((data) => {
-      const shapes: unknown = data?.shapes;
-      return typeof shapes === "object" && shapes !== null ? (shapes as Record<string, number>) : {};
-    }));
+  private loadShapes = () => (this.shapes ??= this.loadData().then(readShapes));
 }

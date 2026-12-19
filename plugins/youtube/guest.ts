@@ -13,6 +13,38 @@ export interface State {
 
 export type Message = { kind: "state"; state: State } | { kind: "key"; key: string };
 
+const isTime = (value: unknown) => value === null || typeof value === "number";
+
+function isState(value: unknown): value is State {
+  if (typeof value !== "object" || value === null) return false;
+  const field = (name: keyof State): unknown => Reflect.get(value, name);
+  return (
+    typeof field("time") === "number" &&
+    typeof field("rate") === "number" &&
+    typeof field("paused") === "boolean" &&
+    isTime(field("a")) &&
+    isTime(field("b")) &&
+    (field("error") === null || typeof field("error") === "string")
+  );
+}
+
+/** Reads a line the player page logged, or returns null when it is not a message. */
+export function readMessage(text: string): Message | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof value !== "object" || value === null) return null;
+  const kind: unknown = Reflect.get(value, "kind");
+  const state: unknown = Reflect.get(value, "state");
+  const key: unknown = Reflect.get(value, "key");
+  if (kind === "state" && isState(state)) return { kind, state };
+  if (kind === "key" && typeof key === "string") return { kind, key };
+  return null;
+}
+
 /** The commands that the plugin can run in the player page. */
 export interface Remote {
   play(): void;
@@ -23,6 +55,13 @@ export interface Remote {
   setB(): void;
   clearLoop(): void;
   state(): State;
+}
+
+declare global {
+  interface Window {
+    /** The remote control, once the plugin has sent it to the player page. */
+    botreYoutube?: Remote;
+  }
 }
 
 /** The keys that the player page passes on. YouTube itself uses none of them. */
@@ -40,8 +79,7 @@ export function guest(prefix: string, keys: string[]) {
     setPlaybackRate?: (rate: number) => void;
     seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
   };
-  const w = window as unknown as { botreYoutube?: Remote };
-  if (w.botreYoutube) return;
+  if (window.botreYoutube) return;
   const video = () => document.querySelector("video");
   const player = () => document.getElementById("movie_player") as Player | null;
   // The older player shows errors in the first, the newer one in the second.
@@ -119,7 +157,7 @@ export function guest(prefix: string, keys: string[]) {
     },
     state,
   };
-  w.botreYoutube = remote;
+  window.botreYoutube = remote;
   document.addEventListener("ratechange", report, true);
   document.addEventListener("play", report, true);
   document.addEventListener("pause", report, true);
@@ -131,8 +169,8 @@ export function guest(prefix: string, keys: string[]) {
   window.addEventListener(
     "keydown",
     (event) => {
-      const target = event.target as HTMLElement | null;
-      if (event.ctrlKey || event.metaKey || event.altKey || target?.isContentEditable) return;
+      const typing = event.target instanceof HTMLElement && event.target.isContentEditable;
+      if (event.ctrlKey || event.metaKey || event.altKey || typing) return;
       if (!keys.includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation();
