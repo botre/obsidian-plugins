@@ -262,7 +262,7 @@ export default class ReviewPlugin extends Plugin {
     }
   }
 
-  /** Fails when the file on disk is not the one on screen, so nothing unseen is staged or discarded. */
+  /** Fails when the file on disk is not the one on screen, so no note is staged or discarded unseen. */
   private async checkSeen(entry: Entry, seen: Buffer | null | undefined) {
     if (entry.settings) return;
     await this.saveOpenNotes([entry.id]);
