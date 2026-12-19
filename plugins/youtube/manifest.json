@@ -1,0 +1,9 @@
+{
+  "id": "botre-youtube",
+  "name": "YouTube",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Plays YouTube links in a side pane, with flip, speed, seeking and an A-B loop.",
+  "author": "Botre",
+  "isDesktopOnly": true
+}

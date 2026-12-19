@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@prinsss/dvi2html": "0.0.1",
+    "@tombatossals/chords-db": "^0.5.1",
     "abcjs": "^6.7.3",
     "buffer": "^6.0.3",
     "chess.js": "^1.4.0",

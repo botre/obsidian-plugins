@@ -26,10 +26,11 @@ for (const name of readdirSync("plugins")) {
   const out = join("dist", id);
   mkdirSync(out, { recursive: true });
   const engine = ["engine.ts", "engine.js"].map((f) => join(from, f)).find((f) => existsSync(f));
-  for (const [entry, file] of [
-    [join(from, "main.ts"), "main.js"],
-    [engine, "engine.js"],
-  ] as const)
+  // More engines, named like engine.chords.ts, load on their own.
+  const more = readdirSync(from)
+    .filter((f) => /^engine\.\w+\.ts$/.test(f))
+    .map((f) => [join(from, f), f.replace(/ts$/, "js")] as const);
+  for (const [entry, file] of [[join(from, "main.ts"), "main.js"], [engine, "engine.js"], ...more] as const)
     if (entry)
       await build({
         entryPoints: [entry],
