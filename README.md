@@ -5,7 +5,7 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | Plugin                                    | What it does                                |
 | ----------------------------------------- | ------------------------------------------- |
 | [Plot](#plot)                             | Draws charts and plots formulas             |
-| [Music](#music)                           | Draws scores and plays them                 |
+| [Music](#music)                           | Draws scores and chord sheets, plays them   |
 | [Chessboard](#chessboard)                 | Shows positions, steps through moves, plays |
 | [TikZ](#tikz)                             | Draws TeX diagrams                          |
 | [Formatter](#formatter)                   | Formats a note on save, or the whole vault  |
@@ -15,6 +15,7 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | [Review](#review)                         | Reviews, stages, commits and pushes changes |
 | [Dictation](#dictation)                   | Types what you say while you hold Space     |
 | [Tidy](#tidy)                             | Deletes empty notes and folders             |
+| [YouTube](#youtube)                       | Plays YouTube links beside the note         |
 
 ## Plot
 
@@ -79,6 +80,36 @@ G2 E2 | D2 C2 |]
 - Click a note to hear it alone.
 - Playback works offline.
 - See the [ABC standard](https://abcnotation.com/wiki/abc:standard:v2.1) for the notation.
+
+### Chords
+
+A `chords` block shows a guitar diagram for each chord and strums them:
+
+````markdown
+```chords
+tempo: 90
+beats: 4
+Verse:
+Am E4 Fmaj7 C
+E7 Am Dm7+Em E "slide up"
+Chorus: Am7 D9 G ?
+```
+````
+
+- `tempo` and `beats` come first, and both are optional. A chord lasts 4 beats at 90 a minute unless they say
+  otherwise.
+- A line that ends in `:` starts a section. The label may also share its line with chords.
+- Separate chords with spaces. A lone `-` between them is ignored. `Dm7+Em` shares one chord's beats between
+  two chords.
+- `?` stands for a chord you do not know yet. It stays silent.
+- Text in double quotes is a note on the chord before it. It shows under the chord.
+- Press play to hear the chords strummed, each held for its beats. The one sounding lights up. The loop button
+  repeats the block. The tempo button shows the beats a minute, and steps through 1×, 0.75×, 0.5×, 1.25× and 1.5× of
+  the block's tempo.
+- Click a chord to hear it alone. Click its diagram for the next shape, or `Shift`-click for the one before. Every
+  chord with that name changes, in every note, and the choice is remembered.
+- Shapes come from [chords-db](https://github.com/tombatossals/chords-db). For a chord it lacks, such as `D7sus2` or
+  `B7/D#`, the plugin works out shapes of its own. A name it cannot read shows without a diagram and plays its root.
 
 ## Chessboard
 
@@ -250,6 +281,30 @@ Each `text` is the whole transcript so far. An engine without a live preview sen
 `Tidy: Delete empty notes and folders` lists every note with nothing but whitespace in it, and every folder with no
 file left inside, then moves them to the trash once you agree. A note that is open in a tab stays, such as today's
 daily note before you write in it. Links to a deleted note are not checked.
+
+## YouTube
+
+Click a YouTube link in a note, and the video plays in a pane beside it. `Ctrl`-click, or `Cmd`-click on a Mac, to
+open it in the browser instead. `YouTube: Open YouTube link under cursor` does the same from the keyboard.
+
+It knows watch, `youtu.be`, Shorts, live, embed and playlist links, and starts at the time in `t=` or `start=`.
+
+**Flip** mirrors the picture, so a technique shown on the other side looks as if you were doing it. The controls and
+captions stay readable, and the video stays mirrored in full screen.
+
+| Key     | What it does                                  |
+| ------- | --------------------------------------------- |
+| `Space` | Plays or pauses                               |
+| `←` `→` | Goes back or forward 5 seconds                |
+| `<` `>` | Slows down or speeds up, from 0.5× to 2×      |
+| `h`     | Flips the picture                             |
+| `a` `b` | Sets where the loop starts, and where it ends |
+| `x`     | Stops looping                                 |
+
+- The keys work once you click the pane or the video.
+- Setting B starts the loop at once. Without an A, it loops from the start.
+- The pane keeps one video at a time. It stays flipped for the next one, until you flip it back.
+- It is for desktop only. When YouTube will not play a video here, the pane says so and links to the browser.
 
 ## Development
 

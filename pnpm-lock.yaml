@@ -14,6 +14,9 @@ importers:
       '@prinsss/dvi2html':
         specifier: 0.0.1
         version: 0.0.1
+      '@tombatossals/chords-db':
+        specifier: ^0.5.1
+        version: 0.5.1
       abcjs:
         specifier: ^6.7.3
         version: 6.7.3
@@ -462,6 +465,9 @@ packages:
 
   '@prinsss/dvi2html@0.0.1':
     resolution: {integrity: sha512-AdlM+1uAXH278q50vfpwIU7ykA5FKuxi6mx5haGZCmVTeNw6nxcbfyTIBRmlviesu4W+YJeFFfdv+gJ68O47aw==}
+
+  '@tombatossals/chords-db@0.5.1':
+    resolution: {integrity: sha512-5kLLtwOxmnFfpVTYfYiw1Q22NJ8msb5JeyDLre09XnUFx2l6KSeqPtJQPsVPOak4BUenlsv/j2H65KBVhB6qgQ==}
 
   '@turf/area@7.5.1':
     resolution: {integrity: sha512-T5fJSnEIJ3MZCf92ffse6SKi1wR2rmIeep4VMLhQ5J8JNxsZ/AyQwDve3LbEUPQQbShbG9Mk7TOGE1+BEVR85Q==}
@@ -2136,6 +2142,8 @@ snapshots:
   '@prinsss/dvi2html@0.0.1':
     dependencies:
       buffer: 6.0.3
+
+  '@tombatossals/chords-db@0.5.1': {}
 
   '@turf/area@7.5.1':
     dependencies:

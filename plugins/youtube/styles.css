@@ -1,0 +1,85 @@
+.workspace-leaf-content .botre-youtube {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  outline: none;
+  font-family: var(--font-interface);
+}
+
+.botre-youtube-frame {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  background: var(--background-secondary);
+}
+
+.botre-youtube-player {
+  flex: 1;
+  border: 0;
+}
+
+.botre-youtube-empty {
+  margin: auto;
+  padding: var(--size-4-4);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.botre-youtube-notice {
+  padding: var(--size-4-2) var(--size-4-3);
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+}
+
+.botre-youtube-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-1);
+  padding: var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.botre-youtube-space {
+  flex: 1;
+}
+
+.botre-youtube-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.botre-youtube-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.botre-youtube-loop svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
+}
+
+/* A and B show a time once set, so they keep the width of one to avoid shifting the bar. */
+.botre-youtube-button.botre-youtube-mark {
+  justify-content: center;
+  min-width: 9ch;
+}
+
+.botre-youtube-button.is-hidden {
+  visibility: hidden;
+}
+
+.botre-youtube-button.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.botre-youtube-speed {
+  font-variant-numeric: tabular-nums;
+}

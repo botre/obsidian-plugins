@@ -36,7 +36,7 @@
   translate: 0 -50%;
 }
 
-.botre-score .botre-score-button {
+:is(.botre-score, .botre-chords) .botre-score-button {
   display: grid;
   place-items: center;
   width: var(--size-4-8);
@@ -51,12 +51,185 @@
   cursor: pointer;
 }
 
-.botre-score .botre-score-button:hover {
+:is(.botre-score, .botre-chords) .botre-score-button:hover {
   background: var(--background-modifier-hover);
 }
 
-.botre-score.is-playing .botre-score-play,
-.botre-score .botre-score-loop[aria-pressed="true"],
-.botre-score .botre-score-speed.is-changed {
+:is(.botre-score, .botre-chords).is-playing .botre-score-play,
+:is(.botre-score, .botre-chords) .botre-score-loop[aria-pressed="true"],
+:is(.botre-score, .botre-chords) .botre-score-speed.is-changed {
+  color: var(--interactive-accent);
+}
+
+.botre-chords {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--size-4-2);
+  max-width: 760px;
+  color: var(--text-normal);
+  cursor: default;
+}
+
+/* Not sticky: Obsidian clips an embed block on hover, which would make the controls jump. */
+.botre-chords .botre-score-controls {
+  position: static;
+  translate: none;
+}
+
+.botre-chords-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-width: 0;
+}
+
+.botre-chords-label {
+  margin-top: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+
+.botre-chords-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+}
+
+.botre-chords-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--size-4-1);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.botre-chords-slot:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+
+.botre-chords-cells {
+  display: flex;
+  gap: var(--size-4-1);
+}
+
+.botre-chords-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.botre-chords .botre-chords-name,
+.botre-chords .botre-chords-shape {
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.botre-chords .botre-chords-name {
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+
+.botre-chords-slot:hover .botre-chords-name {
+  color: var(--interactive-accent);
+}
+
+.botre-chords .botre-chords-shape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-2-1);
+  padding: var(--size-2-2);
+}
+
+.botre-chords .botre-chords-shape:hover:not(:disabled) {
+  background: var(--background-modifier-hover);
+}
+
+.botre-chords .botre-chords-shape:disabled {
+  cursor: inherit;
+  opacity: 1;
+}
+
+.botre-chords-count {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  line-height: 1;
+}
+
+.botre-chords-count.is-single {
+  visibility: hidden;
+}
+
+.botre-chords-shape:hover .botre-chords-count {
+  color: var(--text-muted);
+}
+
+.botre-chords-empty {
+  width: 93px;
+  height: 102px;
+}
+
+.botre-chords-cell.is-unknown .botre-chords-name {
+  color: var(--text-faint);
+}
+
+.botre-chords-note {
+  max-width: 12em;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+  text-align: center;
+}
+
+.botre-chord-diagram {
+  display: block;
+}
+
+.botre-chord-diagram :is(.nut, .fret, .string, .mark) {
+  fill: none;
+  stroke: currentColor;
+}
+
+.botre-chord-diagram :is(.fret, .string) {
+  stroke-opacity: 0.45;
+}
+
+.botre-chord-diagram .dot {
+  fill: currentColor;
+}
+
+.botre-chord-diagram text {
+  font-family: var(--font-interface);
+}
+
+.botre-chord-diagram .finger {
+  fill: var(--background-primary);
+  font-size: 6px;
+  font-weight: 600;
+}
+
+.botre-chord-diagram .base {
+  fill: var(--text-muted);
+  font-size: 8px;
+}
+
+.botre-chords-slot.botre-now {
+  border-color: var(--interactive-accent);
+}
+
+.botre-chords-cell.botre-now :is(.botre-chords-name, .botre-chord-diagram) {
   color: var(--interactive-accent);
 }
