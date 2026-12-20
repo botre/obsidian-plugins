@@ -13,7 +13,8 @@ import {
 } from "./git.ts";
 import { CommitModal } from "./commit.ts";
 import { LIST, ListView } from "./list.ts";
-import { type Kind, noteName, type ReviewNote } from "./notes.ts";
+import type { ReviewComment } from "./comments.ts";
+import { type Kind, noteName } from "./notes.ts";
 import { comparePaths, isInside, listTree } from "./tree.ts";
 import { ReviewView, VIEW } from "./view.ts";
 
@@ -51,7 +52,7 @@ export default class ReviewPlugin extends Plugin {
   entries: Entry[] = [];
   status: Status | null = null;
   /** Comments last until they are cleared or Obsidian closes. They are never written to disk. */
-  notes: ReviewNote[] = [];
+  comments: ReviewComment[] = [];
   /** The note or folder that the shortcuts act on. */
   selected = "";
   foldedFolders = new Set<string>();
@@ -339,10 +340,10 @@ export default class ReviewPlugin extends Plugin {
     });
   }
 
-  changeNotes(label: string, notes: ReviewNote[]) {
-    const before = this.notes;
-    this.notes = notes;
-    this.undos.push({ label, run: () => void (this.notes = before) });
+  changeComments(label: string, comments: ReviewComment[]) {
+    const before = this.comments;
+    this.comments = comments;
+    this.undos.push({ label, run: () => void (this.comments = before) });
   }
 
   undo() {

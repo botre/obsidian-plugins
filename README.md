@@ -218,8 +218,9 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 | `Enter` | Folds or unfolds the note or folder                        |
 | `Space` | Stages the note, or unstages it                            |
 | `d`     | Discards the changes to the note, and goes to the next one |
+| `v`     | Switches between the diff and the rendered note            |
 | `e`     | Opens the note in a new tab                                |
-| `n`     | Adds a review note about the whole note                    |
+| `n`     | Adds a comment to the whole note                           |
 | `z`     | Undoes the last step, up to the last commit                |
 | `c`     | Commits what is staged                                     |
 | `p`     | Pushes                                                     |
@@ -227,8 +228,9 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 - Notes are listed under their folders. On a folder, `Space` stages everything in it. `h` and `l` fold and unfold it.
 - Staging means you have read it. When a note changes after that, only the new edits come back.
 - Click a line to edit it. Press `Enter` to save or `Esc` to cancel.
-- Hover a line and press `+` to leave a review note. Drag the `+` up or down to cover more lines. **Copy all** copies each one with its file name and line.
-  Review notes are temporary: they go when you clear them or close Obsidian.
+- Click **Preview** to see the current Markdown note with images, charts, and plots. Click **Diff** to return to the changes.
+- Hover a line and press `+` to leave a comment. Drag the `+` up or down to cover more lines. **Copy all** copies each one with its file name and line.
+  Review comments disappear when you clear them or close Obsidian.
 - A push shows a spinner on its button, and a notice until Git is done.
 - Discarding keeps a copy for 30 days, in `.git/botre-review`. Run `Review: Restore a discarded note` to get
   one back.
