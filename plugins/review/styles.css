@@ -85,7 +85,7 @@
   background: var(--background-modifier-hover);
 }
 
-.botre-review-side button.botre-review-item.is-note {
+.botre-review-side button.botre-review-item.is-comment {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
@@ -199,7 +199,7 @@
   border-color: var(--interactive-accent);
 }
 
-.botre-review-section header {
+.botre-review-section > header {
   position: sticky;
   z-index: 2;
   top: 0;
@@ -211,7 +211,7 @@
   background: var(--background-secondary);
 }
 
-.botre-review-section header:last-child {
+.botre-review-section > header:last-child {
   border-radius: var(--radius-m);
 }
 
@@ -264,11 +264,17 @@ button.botre-review-quiet.is-D {
   padding: var(--size-4-2) var(--size-4-4) var(--size-4-4);
 }
 
-.botre-review-body p {
+.botre-review-body > p {
   margin: var(--size-4-1) 0 var(--size-4-2);
 }
 
-.botre-review-body img {
+.botre-review-preview {
+  overflow-x: auto;
+  font-family: var(--font-text);
+  font-size: var(--font-text-size);
+}
+
+.botre-review-body > img {
   max-width: 100%;
   max-height: 480px;
 }
@@ -370,8 +376,8 @@ button.botre-review-quiet.is-D {
   background: var(--background-modifier-active-hover);
 }
 
-.botre-review-note,
-.botre-review-input.is-note {
+.botre-review-comment,
+.botre-review-input.is-comment {
   margin: var(--size-4-1) 0 var(--size-4-3) var(--size-4-3);
   padding: var(--size-4-2) var(--size-4-3);
   border: 1px solid var(--background-modifier-border-hover);
@@ -380,20 +386,20 @@ button.botre-review-quiet.is-D {
   font-size: var(--font-ui-small);
 }
 
-.botre-review-note {
+.botre-review-comment {
   display: flex;
   align-items: flex-start;
   gap: var(--size-4-1);
 }
 
-.botre-review-note-text {
+.botre-review-comment-text {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.botre-review-note-text blockquote {
+.botre-review-comment-text blockquote {
   margin: 0;
   color: var(--text-muted);
 }

@@ -1,9 +1,16 @@
-import { ItemView, Notice, setIcon, type WorkspaceLeaf } from "obsidian";
+import {
+  ItemView,
+  MarkdownRenderChild,
+  MarkdownRenderer,
+  Notice,
+  setIcon,
+  type WorkspaceLeaf,
+} from "obsidian";
 import { countWords, diffLines, diffWords, type Merged, replaceLine, type Row } from "./diff.ts";
 import { isDirty, isStaged, type Item } from "./git.ts";
 import type ReviewPlugin from "./main.ts";
 import type { Entry } from "./main.ts";
-import { findRow, lineCount, type ReviewNote, rowText } from "./notes.ts";
+import { findRow, lineCount, type ReviewComment, rowText } from "./comments.ts";
 import { foldersOf, isFolder, isInside } from "./tree.ts";
 import { plural } from "../../shared/plural.ts";
 import { button } from "./ui.ts";
@@ -19,12 +26,13 @@ interface Content {
 }
 /** What is being typed: a comment, or a new version of a line. */
 type Input =
-  | { kind: "note"; path: string; quote: string | null; line: number; id: number | null; text: string }
+  | { kind: "comment"; path: string; quote: string | null; line: number; id: number | null; text: string }
   | { kind: "edit"; path: string; line: number; before: string; text: string };
 interface Section {
   key: string;
   el: HTMLElement;
   blocks: Block[];
+  preview?: MarkdownRenderChild;
 }
 /** Some lines of a note. They are drawn once they come near the screen, which keeps long reviews fast. */
 interface Block {
@@ -39,6 +47,7 @@ export class ReviewView extends ItemView {
   /** How each section looked before, since a step is often undone. */
   private previous = new Map<string, Section>();
   private rows = new WeakMap<Content, Row[]>();
+  private previews = new Set<string>();
   private folded = new Map<string, boolean>();
   private input: Input | null = null;
   private ready = false;
@@ -91,7 +100,7 @@ export class ReviewView extends ItemView {
     // One button that moves to the line under the mouse. One for each line would be slow to draw.
     this.plus = createEl("button", {
       cls: "botre-review-add",
-      attr: { "aria-label": "Add a note. Drag to select more lines" },
+      attr: { "aria-label": "Add a comment. Drag to select more lines" },
     });
     setIcon(this.plus, "plus");
     this.registerDomEvent(root, "keydown", (event) => this.onKey(event));
@@ -185,15 +194,22 @@ export class ReviewView extends ItemView {
       const key = this.keyOf(entry);
       const old = this.sections.get(entry.id);
       const spare = [old, this.previous.get(entry.id)].find((section) => section?.key === key);
-      const section = spare ?? { key, ...this.renderSection(entry) };
+      const section: Section = spare ?? { key, ...this.renderSection(entry) };
       // What was on screen is drawn again at once, so that it does not flash.
       if (old && old !== section) old.blocks.forEach(({ near }, i) => near && section.blocks[i]?.fill());
-      if (old && old !== section) this.previous.set(entry.id, old);
+      // Reusing an editor would bring back its draft and its old input handlers.
+      if (old && old !== section && !old.preview && !old.el.querySelector(".botre-review-input"))
+        this.previous.set(entry.id, old);
       if (old && old !== section) old.el.replaceWith(section.el);
       kept.set(entry.id, section);
       section.el.toggleClass("is-selected", entry.id === this.selected || isInside(entry.id, this.selected));
       return section.el;
     });
+    // A rendered chart can own observers and event listeners. Never cache a detached preview.
+    for (const [id, old] of this.sections) {
+      if (old.preview && old !== kept.get(id)) this.removeChild(old.preview);
+    }
+    for (const id of this.previews) if (!kept.has(id)) this.previews.delete(id);
     this.sections = kept;
     for (const id of this.previous.keys()) if (!kept.has(id)) this.previous.delete(id);
     if (!entries.length) elements.push(this.renderEmpty(!!git));
@@ -225,7 +241,8 @@ export class ReviewView extends ItemView {
       entry.items.map((i) => [i.path, i.x, i.y]),
       content && versions.get(content),
       this.isOpen(entry),
-      this.plugin.notes.filter((n) => n.path === entry.id),
+      this.previews.has(entry.id),
+      this.plugin.comments.filter((n) => n.path === entry.id),
       input?.path === entry.id && { ...input, text: "" },
     ]);
   }
@@ -316,18 +333,39 @@ export class ReviewView extends ItemView {
     }
     const quiet = "botre-review-quiet";
     const tools = header.createDiv("botre-review-tools");
-    if (!entry.settings) button(tools, "Note", () => this.commentOnNote(entry), "", quiet);
+    const preview = this.previews.has(entry.id) && open;
+    if (canPreview(entry, content))
+      button(tools, preview ? "Diff" : "Preview", () => this.togglePreview(entry), "v", quiet);
+    if (!entry.settings) button(tools, "Comment", () => this.commentOnNote(entry), "", quiet);
     if (this.app.vault.getFileByPath(entry.id)?.extension === "md")
       button(tools, "Edit", () => this.openNote(entry.id), "", quiet);
     button(tools, entry.dirty ? "Stage" : "Unstage", () => this.toggleStaged(entry.id), "", quiet);
     if (!entry.settings) button(tools, "Discard", () => this.discard(entry.id), "", `${quiet} is-D`);
 
-    // Review notes stay in sight when their note is staged and folds.
-    const notes = this.plugin.notes.filter((note) => note.path === entry.id);
-    if (!open && !notes.length) return { el, blocks };
+    // Review comments stay in sight when their note is staged and folds.
+    const comments = this.plugin.comments.filter((comment) => comment.path === entry.id);
+    if (!open && !comments.length) return { el, blocks };
     const body = el.createDiv("botre-review-body");
+    if (preview && canPreview(entry, content)) {
+      for (const comment of comments) this.renderComment(body, comment, true);
+      if (this.input?.path === entry.id && this.input.kind === "comment" && !this.input.id)
+        this.renderInput(body);
+      const target = body.createDiv("botre-review-preview markdown-rendered");
+      const child = this.addChild(new MarkdownRenderChild(target));
+      // Mount the section first so charts can measure their container.
+      queueMicrotask(() => {
+        if (!target.isConnected) return;
+        void MarkdownRenderer.render(this.app, content.after.toString(), target, entry.id, child).catch(
+          (error) => {
+            target.empty();
+            target.createEl("p", { cls: "mod-warning", text: `Preview failed: ${error}` });
+          },
+        );
+      });
+      return { el, blocks, preview: child };
+    }
     if (!open) {
-      for (const note of notes) this.renderNote(body, note, true);
+      for (const comment of comments) this.renderComment(body, comment, true);
       return { el, blocks };
     }
     if (entry.settings) this.renderSettings(body, entry);
@@ -376,23 +414,23 @@ export class ReviewView extends ItemView {
     if (message) body.createEl("p", { cls: "botre-review-hint", text: message });
 
     const rows = this.rowsOf(content);
-    const notes = this.plugin.notes.filter((note) => note.path === entry.id);
+    const comments = this.plugin.comments.filter((comment) => comment.path === entry.id);
     // A comment goes below the last of its lines.
-    const lastRow = (note: Pick<ReviewNote, "quote" | "line">) => {
-      const first = note.quote === null ? -1 : findRow(rows, note);
-      return first < 0 ? -1 : first + lineCount(note.quote) - 1;
+    const lastRow = (comment: Pick<ReviewComment, "quote" | "line">) => {
+      const first = comment.quote === null ? -1 : findRow(rows, comment);
+      return first < 0 ? -1 : first + lineCount(comment.quote) - 1;
     };
-    const threads = new Map<number, ReviewNote[]>();
-    for (const note of notes) {
-      const at = lastRow(note);
-      threads.set(at, [...(threads.get(at) ?? []), note]);
+    const threads = new Map<number, ReviewComment[]>();
+    for (const comment of comments) {
+      const at = lastRow(comment);
+      threads.set(at, [...(threads.get(at) ?? []), comment]);
     }
     const input = this.input?.path === entry.id ? this.input : null;
-    const noteAt = input?.kind === "note" && !input.id ? lastRow(input) : null;
-    const noteRow = input?.kind === "note" ? lastRow(input) : -1;
+    const commentAt = input?.kind === "comment" && !input.id ? lastRow(input) : null;
+    const commentRow = input?.kind === "comment" ? lastRow(input) : -1;
     const thread = (parent: HTMLElement, at: number) => {
-      for (const note of threads.get(at) ?? []) this.renderNote(parent, note, at < 0);
-      if (noteAt === at) this.renderInput(parent);
+      for (const comment of threads.get(at) ?? []) this.renderComment(parent, comment, at < 0);
+      if (commentAt === at) this.renderInput(parent);
     };
     thread(body, -1);
     const editable = !!this.app.vault.getFileByPath(entry.id);
@@ -408,8 +446,8 @@ export class ReviewView extends ItemView {
       const line = parent.createDiv(`botre-review-line ${state}`);
       lines[index] = line;
       if (editable && after) line.addClass("is-editable");
-      const commented = input?.kind === "note" && input.quote !== null && noteRow >= 0;
-      if (commented && index <= noteRow && index > noteRow - lineCount(input.quote))
+      const commented = input?.kind === "comment" && input.quote !== null && commentRow >= 0;
+      if (commented && index <= commentRow && index > commentRow - lineCount(input.quote))
         line.addClass("is-picked");
       if (after && input?.kind === "edit" && input.line === after.line) this.renderInput(line);
       else writeLine(line, rowText(row), words);
@@ -439,7 +477,8 @@ export class ReviewView extends ItemView {
       blocks.push(block);
       this.blocks.set(el, block);
       this.observer.observe(el);
-      const typing = input?.kind === "edit" ? rows.findIndex((r) => r.after?.line === input.line) : noteRow;
+      const typing =
+        input?.kind === "edit" ? rows.findIndex((r) => r.after?.line === input.line) : commentRow;
       if (typing >= from && typing < to) block.fill();
     }
     const indexOf = (target: EventTarget | null) => {
@@ -471,7 +510,7 @@ export class ReviewView extends ItemView {
           const picked = rows.slice(from, to + 1).map(rowText);
           while (picked.length > 1 && !picked.at(-1)?.trim()) picked.pop();
           const quote = picked.join("\n");
-          this.type({ kind: "note", path: entry.id, quote, line: from, id: null, text: "" });
+          this.type({ kind: "comment", path: entry.id, quote, line: from, id: null, text: "" });
         });
       };
     });
@@ -543,22 +582,22 @@ export class ReviewView extends ItemView {
     frame = requestAnimationFrame(follow);
   }
 
-  private renderNote(body: HTMLElement, note: ReviewNote, showQuote: boolean) {
-    if (this.input?.kind === "note" && this.input.id === note.id) return this.renderInput(body);
-    const el = body.createDiv("botre-review-note");
-    const text = el.createDiv("botre-review-note-text");
+  private renderComment(body: HTMLElement, comment: ReviewComment, showQuote: boolean) {
+    if (this.input?.kind === "comment" && this.input.id === comment.id) return this.renderInput(body);
+    const el = body.createDiv("botre-review-comment");
+    const text = el.createDiv("botre-review-comment-text");
     // The line it was about is gone, so the quote says what it was.
-    if (showQuote && note.quote !== null) text.createEl("blockquote", { text: note.quote });
-    const count = lineCount(note.quote);
+    if (showQuote && comment.quote !== null) text.createEl("blockquote", { text: comment.quote });
+    const count = lineCount(comment.quote);
     if (!showQuote && count > 1) text.createDiv({ cls: "botre-review-hint", text: `On ${count} lines` });
-    text.createDiv({ text: note.text });
-    button(el, "Edit", () => this.type({ kind: "note", ...note }), "", "botre-review-quiet");
+    text.createDiv({ text: comment.text });
+    button(el, "Edit", () => this.type({ kind: "comment", ...comment }), "", "botre-review-quiet");
     button(
       el,
       "Delete",
       () => {
-        const left = this.plugin.notes.filter((n) => n.id !== note.id);
-        this.plugin.changeNotes("Review note is back", left);
+        const left = this.plugin.comments.filter((n) => n.id !== comment.id);
+        this.plugin.changeComments("Review comment is back", left);
         this.render();
       },
       "",
@@ -570,10 +609,12 @@ export class ReviewView extends ItemView {
     const { input } = this;
     if (!input) return;
     const el = parent.createDiv(`botre-review-input is-${input.kind}`);
-    const label = input.kind === "note" ? "Review note" : "Edit line";
+    // Save and Cancel would otherwise bubble to the line and open the editor again.
+    el.addEventListener("click", (event) => event.stopPropagation());
+    const label = input.kind === "comment" ? "Review comment" : "Edit line";
     const area = el.createEl("textarea", { text: input.text, attr: { rows: "1", "aria-label": label } });
     area.value = input.text;
-    if (input.kind === "note") area.placeholder = "Note for yourself or an agent";
+    if (input.kind === "comment") area.placeholder = "Comment for yourself or an agent";
     area.addEventListener("input", () => {
       input.text = area.value;
       fit(area);
@@ -589,7 +630,7 @@ export class ReviewView extends ItemView {
     const actions = el.createDiv("botre-review-actions");
     button(
       actions,
-      input.kind === "note" ? "Save note" : "Save",
+      input.kind === "comment" ? "Save comment" : "Save",
       () => this.finishInput(),
       "Enter",
       "mod-cta",
@@ -600,6 +641,7 @@ export class ReviewView extends ItemView {
   private type(input: Input | null) {
     this.input = input;
     if (input) this.selected = input.path;
+    if (input?.kind === "edit") this.previews.delete(input.path);
     this.contentEl.focus({ preventScroll: true });
     this.render();
   }
@@ -625,13 +667,13 @@ export class ReviewView extends ItemView {
       return;
     }
     const text = input.text.trim();
-    const { notes } = this.plugin;
-    const old = notes.find((note) => note.id === input.id);
+    const { comments } = this.plugin;
+    const old = comments.find((comment) => comment.id === input.id);
     if (text && text !== old?.text) {
       const { path, quote, line } = input;
-      const note = { id: old?.id ?? Date.now(), path, quote, line, text };
-      const next = old ? notes.map((n) => (n === old ? note : n)) : [...notes, note];
-      this.plugin.changeNotes(old ? "Edit undone" : "Review note removed", next);
+      const comment = { id: old?.id ?? Date.now(), path, quote, line, text };
+      const next = old ? comments.map((n) => (n === old ? comment : n)) : [...comments, comment];
+      this.plugin.changeComments(old ? "Edit undone" : "Review comment removed", next);
     }
     this.render();
   }
@@ -676,6 +718,17 @@ export class ReviewView extends ItemView {
     const parent = foldersOf(isFolder(selected) ? selected.slice(0, -1) : selected).at(-1);
     if (isFolder(selected) && plugin.foldedFolders.has(selected) !== close) plugin.toggleFolder(selected);
     else if (close && parent) this.select(parent);
+  }
+
+  private togglePreview(entry: Entry) {
+    if (!canPreview(entry, this.contents.get(entry.id))) return;
+    this.finishInput();
+    if (this.isOpen(entry) && this.previews.has(entry.id)) this.previews.delete(entry.id);
+    else {
+      this.previews.add(entry.id);
+      if (!this.isOpen(entry)) this.folded.set(entry.id, false);
+    }
+    this.select(entry.id, true);
   }
 
   private toggleFold() {
@@ -745,7 +798,7 @@ export class ReviewView extends ItemView {
     if (!entry || entry.settings) return;
     this.finishInput();
     this.folded.set(entry.id, false);
-    this.type({ kind: "note", path: entry.id, quote: null, line: -1, id: null, text: "" });
+    this.type({ kind: "comment", path: entry.id, quote: null, line: -1, id: null, text: "" });
     this.select(entry.id, true);
   }
 
@@ -754,7 +807,7 @@ export class ReviewView extends ItemView {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     const { target } = event;
     if (!(target instanceof Element)) return;
-    if (target.matches("input, textarea")) return;
+    if (target.closest("input, textarea, select, [contenteditable=true], .botre-review-preview")) return;
     // A button that has the keyboard focus answers to these itself.
     const isRow = target.matches(".botre-review-node > .botre-review-item");
     if (target.matches("button") && !isRow && (event.key === " " || event.key === "Enter")) return;
@@ -772,6 +825,7 @@ export class ReviewView extends ItemView {
       " ": () => this.toggleStaged(this.selected, true),
       d: () => (entry ? this.discard(entry.id) : new Notice("Discard one note at a time")),
       e: () => entry && !entry.settings && this.openNote(entry.id),
+      v: () => entry && this.togglePreview(entry),
       n: () => this.commentOnNote(),
       z: () => this.plugin.undo(),
       c: () => this.plugin.commit(),
@@ -799,6 +853,10 @@ const equal = (a: Content, b: Content) =>
 /** Git's own test: a file with a zero byte near the start is not text. */
 const isText = ({ before, after }: Content) =>
   [before, after].every((content) => !content?.subarray(0, 8000).includes(0));
+
+function canPreview(entry: Entry, content?: Content): content is Content & { after: Buffer } {
+  return !entry.settings && /\.md$/i.test(entry.id) && !!content?.after && isText(content);
+}
 
 function fit(area: HTMLTextAreaElement) {
   area.setCssStyles({ height: "auto" });

@@ -1,11 +1,12 @@
 import { ItemView, Notice, setIcon, type WorkspaceLeaf } from "obsidian";
 import type ReviewPlugin from "./main.ts";
-import { noteName, notesToText } from "./notes.ts";
+import { commentsToText } from "./comments.ts";
+import { noteName } from "./notes.ts";
 import { button, heading } from "./ui.ts";
 
 export const LIST = "botre-review-list";
 
-/** The changed notes and the review notes, in the sidebar beside the file explorer. */
+/** The changed notes and the review comments, in the sidebar beside the file explorer. */
 export class ListView extends ItemView {
   private plugin: ReviewPlugin;
   private drawn = "";
@@ -45,9 +46,9 @@ export class ListView extends ItemView {
 
   draw() {
     if (!this.tree) return;
-    const { entries, notes, selected, nodes, foldedFolders } = this.plugin;
+    const { entries, comments, selected, nodes, foldedFolders } = this.plugin;
     // Drawing again between pressing and releasing the mouse would lose the click, so only do it on a change.
-    const key = JSON.stringify([entries.map((e) => [e.id, e.kind, e.dirty]), notes, [...foldedFolders]]);
+    const key = JSON.stringify([entries.map((e) => [e.id, e.kind, e.dirty]), comments, [...foldedFolders]]);
     if (key === this.drawn) {
       if (selected !== this.selected) this.mark(selected);
       return;
@@ -102,30 +103,30 @@ export class ListView extends ItemView {
   }
 
   private drawComments() {
-    const { notes } = this.plugin;
+    const { comments } = this.plugin;
     const root = this.comments;
     const scroll = root.scrollTop;
     root.empty();
-    heading(root, "Review notes", notes.length);
-    if (!notes.length)
+    heading(root, "Review comments", comments.length);
+    if (!comments.length)
       root.createDiv({
         cls: "botre-review-hint",
         text: "Hover a line and press +, or drag the + over more lines",
       });
     else {
-      for (const note of notes) {
-        const row = root.createEl("button", { cls: "botre-review-item is-note" });
-        row.createDiv({ cls: "botre-review-name", text: noteName(note.path) });
-        row.createDiv({ cls: "botre-review-name botre-review-hint", text: note.text });
-        row.addEventListener("click", () => void this.plugin.openReview(note.path));
+      for (const comment of comments) {
+        const row = root.createEl("button", { cls: "botre-review-item is-comment" });
+        row.createDiv({ cls: "botre-review-name", text: noteName(comment.path) });
+        row.createDiv({ cls: "botre-review-name botre-review-hint", text: comment.text });
+        row.addEventListener("click", () => void this.plugin.openReview(comment.path));
       }
       const actions = root.createDiv("botre-review-actions");
       button(actions, "Copy all", async () => {
-        await navigator.clipboard.writeText(notesToText(this.plugin.notes));
-        new Notice("Review notes copied");
+        await navigator.clipboard.writeText(commentsToText(this.plugin.comments));
+        new Notice("Review comments copied");
       });
       button(actions, "Clear", () => {
-        this.plugin.changeNotes("Review notes are back", []);
+        this.plugin.changeComments("Review comments are back", []);
         this.plugin.draw();
       });
     }

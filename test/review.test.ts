@@ -15,7 +15,8 @@ import {
   parseStatus,
 } from "../plugins/review/git.ts";
 import { comparePaths, foldersOf, listTree } from "../plugins/review/tree.ts";
-import { findRow, notesToText, suggestMessage } from "../plugins/review/notes.ts";
+import { commentsToText, findRow } from "../plugins/review/comments.ts";
+import { suggestMessage } from "../plugins/review/notes.ts";
 
 describe("Review", () => {
   describe("diffs", () => {
@@ -104,19 +105,22 @@ describe("Review", () => {
     });
   });
 
-  describe("notes and the list", () => {
-    test("review notes copy as text and find their lines again", () => {
-      const note = { id: 1, path: "a/Queue.md", quote: "Text", line: 4, text: "Check this" };
+  describe("comments and the list", () => {
+    test("review comments copy as text and find their lines again", () => {
+      const comment = { id: 1, path: "a/Queue.md", quote: "Text", line: 4, text: "Check this" };
       assert.equal(
-        notesToText([note, { ...note, quote: null, text: "All of it" }]),
-        "a/Queue.md\n> Text\nNote: Check this\n\na/Queue.md\nNote: All of it",
+        commentsToText([comment, { ...comment, quote: null, text: "All of it" }]),
+        "a/Queue.md\n> Text\nComment: Check this\n\na/Queue.md\nComment: All of it",
       );
       const rows = diffLines("x\ny\nx", "x\ny\nx");
       assert.equal(findRow(rows, { quote: "x", line: 3 }), 2);
       assert.equal(findRow(rows, { quote: "gone", line: 0 }), -1);
       assert.equal(findRow(rows, { quote: "y\nx", line: 0 }), 1);
       assert.equal(findRow(rows, { quote: "x\nx", line: 0 }), -1);
-      assert.equal(notesToText([{ ...note, quote: "a\n\nb" }]), "a/Queue.md\n> a\n>\n> b\nNote: Check this");
+      assert.equal(
+        commentsToText([{ ...comment, quote: "a\n\nb" }]),
+        "a/Queue.md\n> a\n>\n> b\nComment: Check this",
+      );
     });
 
     test("notes sort under their folders, which fold", () => {
