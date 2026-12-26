@@ -6,7 +6,17 @@ import {
   setIcon,
   type WorkspaceLeaf,
 } from "obsidian";
-import { countWords, diffLines, diffWords, type Merged, replaceLine, type Row } from "./diff.ts";
+import {
+  countWords,
+  diffLines,
+  diffWords,
+  findGaps,
+  followLines,
+  type Gap,
+  type Merged,
+  replaceLine,
+  type Row,
+} from "./diff.ts";
 import { isDirty, isStaged, type Item } from "./git.ts";
 import type ReviewPlugin from "./main.ts";
 import type { Entry } from "./main.ts";
@@ -36,6 +46,7 @@ interface Section {
 }
 /** Some lines of a note. They are drawn once they come near the screen, which keeps long reviews fast. */
 interface Block {
+  from: number;
   near: boolean;
   fill: () => void;
 }
@@ -48,6 +59,8 @@ export class ReviewView extends ItemView {
   private previous = new Map<string, Section>();
   private rows = new WeakMap<Content, Row[]>();
   private previews = new Set<string>();
+  /** Unchanged lines that were opened, by note, with the version of the note that the numbers are for. */
+  private opened = new Map<string, { after: Buffer | null; lines: Set<number> }>();
   private folded = new Map<string, boolean>();
   private input: Input | null = null;
   private ready = false;
@@ -57,6 +70,8 @@ export class ReviewView extends ItemView {
   private blocks = new WeakMap<Element, Block>();
   private observer!: IntersectionObserver;
   private picking = false;
+  /** The row that each drawn line shows. */
+  private lineRows = new WeakMap<Element, number>();
 
   private top!: HTMLElement;
   private list!: HTMLElement;
@@ -403,6 +418,17 @@ export class ReviewView extends ItemView {
     return rows;
   }
 
+  private openedLines(path: string, { after }: Content) {
+    let opened = this.opened.get(path);
+    if (opened && opened.after !== after) {
+      const [old, fresh] = [opened.after, after].map((text) => text?.toString() ?? null);
+      opened = { after, lines: followLines(opened.lines, old, fresh) };
+    }
+    opened ??= { after, lines: new Set() };
+    this.opened.set(path, opened);
+    return opened.lines;
+  }
+
   private renderText(body: HTMLElement, entry: Entry, content: Content) {
     const edited = entry.dirty && entry.staged;
     const message =
@@ -445,6 +471,7 @@ export class ReviewView extends ItemView {
       if (words && !has("added")) state += " has-only-removed";
       const line = parent.createDiv(`botre-review-line ${state}`);
       lines[index] = line;
+      this.lineRows.set(line, index);
       if (editable && after) line.addClass("is-editable");
       const commented = input?.kind === "comment" && input.quote !== null && commentRow >= 0;
       if (commented && index <= commentRow && index > commentRow - lineCount(input.quote))
@@ -453,11 +480,22 @@ export class ReviewView extends ItemView {
       else writeLine(line, rowText(row), words);
       thread(parent, index);
     };
-    const shown = Math.min(rows.length, MAX_ROWS);
+    const opened = this.openedLines(entry.id, content);
+    const isOpened = ({ after }: Row) => !!after && opened.has(after.line);
+    // A line with a comment or an editor stays in sight.
+    const pinned = new Set<number>();
+    const pin = (last: number, count: number) => {
+      for (let i = last - count + 1; last >= 0 && i <= last; i++) pinned.add(i);
+    };
+    for (const [last, list] of threads) for (const { quote } of list) pin(last, lineCount(quote));
+    if (input?.kind === "comment") pin(commentRow, lineCount(input.quote));
+    const typing = input?.kind === "edit" ? rows.findIndex((r) => r.after?.line === input.line) : commentRow;
+    pin(typing, 1);
+    const gaps = new Set(findGaps(rows, (row, i) => pinned.has(i) || isOpened(row)));
+
     const blocks: Block[] = [];
-    for (let from = 0; from < shown; from += BLOCK_ROWS) {
-      const to = Math.min(from + BLOCK_ROWS, shown);
-      const el = body.createDiv("botre-review-block");
+    const addBlock = (from: number, to: number) => {
+      const el = createDiv("botre-review-block");
       // A guess is enough: the scroll position holds when the real height turns out different.
       const height = rows
         .slice(from, to)
@@ -466,6 +504,7 @@ export class ReviewView extends ItemView {
       el.addClass("is-waiting");
       let filled = false;
       const block: Block = {
+        from,
         near: false,
         fill: () => {
           if (filled) return;
@@ -477,13 +516,42 @@ export class ReviewView extends ItemView {
       blocks.push(block);
       this.blocks.set(el, block);
       this.observer.observe(el);
-      const typing =
-        input?.kind === "edit" ? rows.findIndex((r) => r.after?.line === input.line) : commentRow;
       if (typing >= from && typing < to) block.fill();
+      return el;
+    };
+    const addBlocks = (from: number, to: number) => {
+      const els: HTMLElement[] = [];
+      for (; from < to; from += BLOCK_ROWS) els.push(addBlock(from, Math.min(from + BLOCK_ROWS, to)));
+      return els;
+    };
+    const addGap = (gap: Gap) => {
+      const text = `Show ${plural(gap.to - gap.from, "unchanged line")}`;
+      const bar = button(body, text, () => open(gap, bar), "", "botre-review-gap");
+    };
+    // Opens in place. Drawing the whole note again could move what is on screen.
+    const open = (gap: Gap, bar: HTMLElement) => {
+      gaps.delete(gap);
+      for (const { after } of rows.slice(gap.from, gap.to)) if (after) opened.add(after.line);
+      this.previous.delete(entry.id);
+      bar.replaceWith(...addBlocks(gap.from, gap.to));
+      blocks.sort((a, b) => a.from - b.from);
+      blocks.find(({ from }) => from === gap.from)?.fill();
+    };
+
+    // Lines that are hidden, or that were opened by hand, do not count towards the limit.
+    let end = 0;
+    let start = 0;
+    let left = MAX_ROWS;
+    for (const gap of [...gaps, { from: rows.length, to: rows.length }]) {
+      while (end < gap.from && (left > 0 || isOpened(rows[end]))) if (!isOpened(rows[end++])) left--;
+      body.append(...addBlocks(start, end));
+      if (end < gap.from) break;
+      if (gap.to > gap.from) addGap(gap);
+      start = end = gap.to;
     }
     const indexOf = (target: EventTarget | null) => {
       const line = target instanceof Element && target.closest<HTMLElement>(".botre-review-line");
-      return line ? lines.indexOf(line) : -1;
+      return line ? (this.lineRows.get(line) ?? -1) : -1;
     };
 
     body.addEventListener("pointermove", (event) => {
@@ -506,7 +574,10 @@ export class ReviewView extends ItemView {
       this.plus.setCssProps({ "--top": `${part * step}px` });
       this.plus.onpointerdown = (event) => {
         if (event.button !== 0) return;
-        this.pickLines(event, lines, index, (from, to) => {
+        // A comment only covers lines that are in sight, so a drag stops at a gap.
+        const reaches = (at: number) =>
+          ![...gaps].some(({ from }) => from > Math.min(index, at) && from < Math.max(index, at));
+        this.pickLines(event, lines, index, reaches, (from, to) => {
           const picked = rows.slice(from, to + 1).map(rowText);
           while (picked.length > 1 && !picked.at(-1)?.trim()) picked.pop();
           const quote = picked.join("\n");
@@ -524,10 +595,10 @@ export class ReviewView extends ItemView {
       if (!after || !editable) return;
       this.type({ kind: "edit", path: entry.id, line: after.line, before: after.text, text: after.text });
     });
-    if (rows.length > MAX_ROWS)
+    if (end < rows.length)
       body.createEl("p", {
         cls: "botre-review-warning",
-        text: `${rows.length - MAX_ROWS} more lines are not shown. Open the note to read them.`,
+        text: `${plural(rows.length - end, "more line")} ${rows.length - end === 1 ? "is" : "are"} not shown. Open the note to read them.`,
       });
     return blocks;
   }
@@ -537,6 +608,7 @@ export class ReviewView extends ItemView {
     event: PointerEvent,
     lines: HTMLElement[],
     start: number,
+    reaches: (at: number) => boolean,
     done: (from: number, to: number) => void,
   ) {
     event.preventDefault();
@@ -555,8 +627,9 @@ export class ReviewView extends ItemView {
       if (y < top + 60) list.scrollTop -= 12;
       else if (y > bottom - 60) list.scrollTop += 12;
       const row = document.elementFromPoint(x, y)?.closest<HTMLElement>(".botre-review-line");
-      const at = row ? lines.indexOf(row) : -1;
-      if (at >= 0 && at !== end) {
+      const at = row ? (this.lineRows.get(row) ?? -1) : -1;
+      // The mouse can be over a line of another note.
+      if (at >= 0 && lines[at] === row && at !== end && reaches(at)) {
         end = at;
         mark();
       }
