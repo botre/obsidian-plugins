@@ -227,6 +227,8 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 
 - Notes are listed under their folders. On a folder, `Space` stages everything in it. `h` and `l` fold and unfold it.
 - Staging means you have read it. When a note changes after that, only the new edits come back.
+- In a note of more than 100 lines, unchanged parts are hidden, except for three lines around each change. Click
+  **Show … unchanged lines** to open one. It stays open until you close Review.
 - Click a line to edit it. Press `Enter` to save or `Esc` to cancel.
 - Click **Preview** to see the current Markdown note with images, charts, and plots. Click **Diff** to return to the changes.
 - Hover a line and press `+` to leave a comment. Drag the `+` up or down to cover more lines. **Copy all** copies each one with its file name and line.

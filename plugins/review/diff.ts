@@ -8,6 +8,12 @@ export interface Row {
 // Beyond this many comparisons a precise diff takes too long to wait for.
 const LIMIT = 4_000_000;
 
+/** A note with at most this many rows is always shown in full. */
+const LONG = 100;
+const CONTEXT = 3;
+// Hiding fewer rows than this saves no space worth a click.
+const MIN_GAP = 5;
+
 /** Finds the longest run of matches, as pairs of positions. `score` is 0 when two items do not match. */
 function align(n: number, m: number, score: (i: number, j: number) => number): [number, number][] {
   if (n * m > LIMIT) return [];
@@ -37,11 +43,55 @@ function matches(a: string[], b: string[]): [number, number][] {
   let end = 0;
   const room = Math.min(a.length, b.length) - start;
   while (end < room && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  const inner = align(a.length - start - end, b.length - start - end, (i, j) =>
-    a[start + i] === b[start + j] ? 1 : 0,
-  );
+  const [innerA, innerB] = [a, b].map((items) => items.slice(start, items.length - end));
+  const inner =
+    innerA.length * innerB.length > LIMIT
+      ? matchesByAnchor(innerA, innerB)
+      : align(innerA.length, innerB.length, (i, j) => (innerA[i] === innerB[j] ? 1 : 0));
   for (const [i, j] of inner) pairs.push([start + i, start + j]);
   for (; end > 0; end--) pairs.push([a.length - end, b.length - end]);
+  return pairs;
+}
+
+/** Splits a long comparison at the items that occur once on both sides, and compares the parts between. */
+function matchesByAnchor(a: string[], b: string[]): [number, number][] {
+  const once = (items: string[]) => {
+    const at = new Map<string, number>();
+    items.forEach((item, i) => at.set(item, at.has(item) ? -1 : i));
+    return at;
+  };
+  const [inA, inB] = [once(a), once(b)];
+  interface Anchor {
+    i: number;
+    j: number;
+    previous?: Anchor;
+  }
+  // Items can have moved, so this keeps the longest run that is in order on both sides.
+  // `ends[n]` is the run of n + 1 anchors that ends earliest in b.
+  const ends: Anchor[] = [];
+  for (const [item, i] of inA) {
+    const j = inB.get(item) ?? -1;
+    if (i < 0 || j < 0) continue;
+    let [low, high] = [0, ends.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (ends[middle].j < j) low = middle + 1;
+      else high = middle;
+    }
+    ends[low] = { i, j, previous: ends[low - 1] };
+  }
+  const anchors: Anchor[] = [];
+  for (let anchor = ends.at(-1); anchor; anchor = anchor.previous) anchors.push(anchor);
+  anchors.reverse();
+  if (!anchors.length) return [];
+
+  const pairs: [number, number][] = [];
+  let [fromA, fromB] = [0, 0];
+  for (const { i, j } of [...anchors, { i: a.length, j: b.length }]) {
+    for (const [x, y] of matches(a.slice(fromA, i), b.slice(fromB, j))) pairs.push([fromA + x, fromB + y]);
+    if (i < a.length) pairs.push([i, j]);
+    [fromA, fromB] = [i + 1, j + 1];
+  }
   return pairs;
 }
 
@@ -107,6 +157,37 @@ export function diffLines(before: string | null, after: string | null): Row[] {
     if (nextI < a.length) add(i++, j++, false);
   }
   return rows;
+}
+
+/** Rows from `from` up to, but not including, `to`. */
+export interface Gap {
+  from: number;
+  to: number;
+}
+
+/** Finds the unchanged parts of a long note that can stay hidden. Rows that `keep` picks are always shown. */
+export function findGaps(rows: Row[], keep: (row: Row, index: number) => boolean = () => false): Gap[] {
+  if (rows.length <= LONG) return [];
+  const shown = rows.map(keep);
+  rows.forEach(({ changed }, i) => {
+    if (changed) shown.fill(true, Math.max(0, i - CONTEXT), i + CONTEXT + 1);
+  });
+  const gaps: Gap[] = [];
+  for (let from = 0; from < rows.length; from++) {
+    let to = from;
+    while (to < rows.length && !shown[to]) to++;
+    if (to - from >= MIN_GAP) gaps.push({ from, to });
+    from = to;
+  }
+  return gaps;
+}
+
+/** Finds where lines of a note ended up after an edit. Lines that are gone are left out. */
+export function followLines(lines: Set<number>, before: string | null, after: string | null) {
+  const moved = new Set<number>();
+  for (const row of diffLines(before, after))
+    if (row.before && row.after && lines.has(row.before.line)) moved.add(row.after.line);
+  return moved;
 }
 
 /** Marks the words that differ between two versions of a line. */

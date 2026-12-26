@@ -291,6 +291,23 @@ button.botre-review-quiet.is-D {
   min-height: var(--height);
 }
 
+.botre-review button.botre-review-gap {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: var(--size-4-1);
+  padding: var(--size-4-1) var(--size-4-3);
+  background: var(--background-secondary);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.botre-review button.botre-review-gap:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
 .botre-review-line {
   position: relative;
   min-height: 1lh;

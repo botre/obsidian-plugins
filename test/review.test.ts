@@ -4,7 +4,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test, type TestContext } from "node:test";
-import { countWords, diffLines, diffWords, replaceLine } from "../plugins/review/diff.ts";
+import {
+  countWords,
+  diffLines,
+  diffWords,
+  findGaps,
+  followLines,
+  replaceLine,
+} from "../plugins/review/diff.ts";
 import {
   afterDiscard,
   afterStage,
@@ -69,6 +76,55 @@ describe("Review", () => {
             assert.equal(r.before.text, r.after.text);
           }
       }
+    });
+
+    const numbered = (length: number) => Array.from({ length }, (_, i) => `line ${i}`);
+    const gapsAfter = (length: number, changes: number[], keep: number[] = []) => {
+      const before = numbered(length);
+      const after = before.map((text, i) => (changes.includes(i) ? `${text} new` : text));
+      const rows = diffLines(before.join("\n"), after.join("\n"));
+      return findGaps(rows, (_, i) => keep.includes(i)).map(({ from, to }) => [from, to]);
+    };
+
+    test("a long note hides what is far from a change", () => {
+      assert.deepEqual(gapsAfter(100, [50]), []);
+      assert.deepEqual(gapsAfter(101, [50]), [
+        [0, 47],
+        [54, 101],
+      ]);
+      assert.deepEqual(gapsAfter(200, [0, 199]), [[4, 196]]);
+      // Four lines between two changes are not worth hiding, and five are.
+      assert.deepEqual(gapsAfter(101, [0, 11, 100]), [[15, 97]]);
+      assert.deepEqual(gapsAfter(101, [0, 12, 100]), [
+        [4, 9],
+        [16, 97],
+      ]);
+      assert.deepEqual(gapsAfter(101, [0], [50]), [
+        [4, 50],
+        [51, 101],
+      ]);
+      assert.deepEqual(findGaps(diffLines(null, numbered(200).join("\n"))), []);
+    });
+
+    test("changes far apart in a huge note do not mark what is between them", () => {
+      // Blank lines repeat, and one line moved, so not every line can be an anchor.
+      const before = numbered(9000).map((text, i) => (i % 3 ? text : ""));
+      const after = [...before];
+      after[100] = "line 100 new";
+      after[8000] = "line 8000 new";
+      after.splice(6000, 0, ...after.splice(2000, 1));
+      const rows = diffLines(before.join("\n"), after.join("\n"));
+      assert.equal(rows.filter((r) => r.changed).length, 4);
+      assert.equal(rows.length, 9001);
+      assert.equal(findGaps(rows).length, 5);
+    });
+
+    test("opened lines are followed through an edit", () => {
+      const before = numbered(10);
+      const after = ["first", ...before.filter((_, i) => i !== 4)];
+      const moved = followLines(new Set([3, 4, 5]), before.join("\n"), after.join("\n"));
+      assert.deepEqual([...moved], [4, 5]);
+      assert.deepEqual([...followLines(new Set([1]), before.join("\n"), null)], []);
     });
 
     test("only the words that changed are marked", () => {
