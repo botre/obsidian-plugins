@@ -7,6 +7,13 @@ export interface Row {
 
 // Beyond this many comparisons a precise diff takes too long to wait for.
 const LIMIT = 4_000_000;
+// A note can have many long parts, so together they have a limit too.
+const TOTAL = 4 * LIMIT;
+
+/** How many comparisons one diff may still make. */
+interface Budget {
+  left: number;
+}
 
 /** A note with at most this many rows is always shown in full. */
 const LONG = 100;
@@ -15,8 +22,14 @@ const CONTEXT = 3;
 const MIN_GAP = 5;
 
 /** Finds the longest run of matches, as pairs of positions. `score` is 0 when two items do not match. */
-function align(n: number, m: number, score: (i: number, j: number) => number): [number, number][] {
-  if (n * m > LIMIT) return [];
+function align(
+  n: number,
+  m: number,
+  budget: Budget,
+  score: (i: number, j: number) => number,
+): [number, number][] {
+  if (!n || !m || n * m > Math.min(LIMIT, budget.left)) return [];
+  budget.left -= n * m;
   const width = m + 1;
   const best = new Float32Array((n + 1) * width);
   for (let i = n - 1; i >= 0; i--)
@@ -36,7 +49,7 @@ function align(n: number, m: number, score: (i: number, j: number) => number): [
 }
 
 /** Like `align` for equal items, but skips the parts that are the same at both ends. */
-function matches(a: string[], b: string[]): [number, number][] {
+function matches(a: string[], b: string[], budget: Budget = { left: TOTAL }): [number, number][] {
   const pairs: [number, number][] = [];
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) pairs.push([start, start++]);
@@ -46,15 +59,15 @@ function matches(a: string[], b: string[]): [number, number][] {
   const [innerA, innerB] = [a, b].map((items) => items.slice(start, items.length - end));
   const inner =
     innerA.length * innerB.length > LIMIT
-      ? matchesByAnchor(innerA, innerB)
-      : align(innerA.length, innerB.length, (i, j) => (innerA[i] === innerB[j] ? 1 : 0));
+      ? matchesByAnchor(innerA, innerB, budget)
+      : align(innerA.length, innerB.length, budget, (i, j) => (innerA[i] === innerB[j] ? 1 : 0));
   for (const [i, j] of inner) pairs.push([start + i, start + j]);
   for (; end > 0; end--) pairs.push([a.length - end, b.length - end]);
   return pairs;
 }
 
 /** Splits a long comparison at the items that occur once on both sides, and compares the parts between. */
-function matchesByAnchor(a: string[], b: string[]): [number, number][] {
+function matchesByAnchor(a: string[], b: string[], budget: Budget): [number, number][] {
   const once = (items: string[]) => {
     const at = new Map<string, number>();
     items.forEach((item, i) => at.set(item, at.has(item) ? -1 : i));
@@ -88,7 +101,8 @@ function matchesByAnchor(a: string[], b: string[]): [number, number][] {
   const pairs: [number, number][] = [];
   let [fromA, fromB] = [0, 0];
   for (const { i, j } of [...anchors, { i: a.length, j: b.length }]) {
-    for (const [x, y] of matches(a.slice(fromA, i), b.slice(fromB, j))) pairs.push([fromA + x, fromB + y]);
+    for (const [x, y] of matches(a.slice(fromA, i), b.slice(fromB, j), budget))
+      pairs.push([fromA + x, fromB + y]);
     if (i < a.length) pairs.push([i, j]);
     [fromA, fromB] = [i + 1, j + 1];
   }
@@ -99,19 +113,36 @@ const tokens = (text: string) =>
   text.match(/\*\*[^*]+\*\*|\[\[[^\]]+\]\]|\s+|[\p{L}\p{N}_'’-]+|[^\s]/gu) ?? [];
 const words = (text: string) => text.match(/[\p{L}\p{N}]+/gu) ?? [];
 
-/** How alike two lines are, from 0 to 1: the share of the shorter line's words that the other has too. */
-function likeness(a: string[], b: string[]) {
-  const [short, long] = a.length < b.length ? [a, b] : [b, a];
-  if (!short.length) return 0;
-  const left = [...long];
-  let shared = 0;
-  for (const word of short) {
-    const at = left.indexOf(word);
-    if (at < 0) continue;
-    left.splice(at, 1);
-    shared++;
-  }
-  return shared / short.length;
+/**
+ * Scores how alike two lines are, from 0 to 1: the share of the shorter line's words that the other has too.
+ * It looks up which lines have a word, since comparing the words of every pair of lines is slow.
+ */
+function likeness(a: string[][], b: string[][]) {
+  const count = (line: string[]) => {
+    const counts = new Map<string, number>();
+    for (const word of line) counts.set(word, (counts.get(word) ?? 0) + 1);
+    return counts;
+  };
+  const uses = new Map<string, { j: number; times: number }[]>();
+  b.forEach((line, j) => {
+    for (const [word, times] of count(line)) {
+      const list = uses.get(word);
+      if (list) list.push({ j, times });
+      else uses.set(word, [{ j, times }]);
+    }
+  });
+  const shared = new Uint32Array(b.length);
+  let current = -1;
+  return (i: number, j: number) => {
+    // `align` goes through all of b for one line of a before it takes the next.
+    if (i !== current) {
+      current = i;
+      shared.fill(0);
+      for (const [word, times] of count(a[i]))
+        for (const use of uses.get(word) ?? []) shared[use.j] += Math.min(times, use.times);
+    }
+    return shared[j] && shared[j] / Math.min(a[i].length, b[j].length);
+  };
 }
 
 export function splitLines(text: string | null) {
@@ -141,12 +172,13 @@ export function diffLines(before: string | null, after: string | null): Row[] {
       after: j === null ? null : { line: j, text: b[j] },
       changed,
     });
+  const budget = { left: TOTAL };
   let [i, j] = [0, 0];
-  for (const [nextI, nextJ] of [...matches(a, b), [a.length, b.length]]) {
+  for (const [nextI, nextJ] of [...matches(a, b, budget), [a.length, b.length]]) {
     const [old, fresh] = [a.slice(i, nextI), b.slice(j, nextJ)];
-    const [oldWords, freshWords] = [old.map(words), fresh.map(words)];
-    const pairs = align(old.length, fresh.length, (x, y) => {
-      const s = likeness(oldWords[x], freshWords[y]);
+    const alike = old.length && fresh.length ? likeness(old.map(words), fresh.map(words)) : () => 0;
+    const pairs = align(old.length, fresh.length, budget, (x, y) => {
+      const s = alike(x, y);
       return s >= 0.5 ? s : 0;
     });
     for (const [pairI, pairJ] of [...pairs, [old.length, fresh.length]]) {
@@ -185,6 +217,7 @@ export function findGaps(rows: Row[], keep: (row: Row, index: number) => boolean
 /** Finds where lines of a note ended up after an edit. Lines that are gone are left out. */
 export function followLines(lines: Set<number>, before: string | null, after: string | null) {
   const moved = new Set<number>();
+  if (!lines.size) return moved;
   for (const row of diffLines(before, after))
     if (row.before && row.after && lines.has(row.before.line)) moved.add(row.after.line);
   return moved;

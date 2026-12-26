@@ -70,6 +70,8 @@ export class ReviewView extends ItemView {
   private blocks = new WeakMap<Element, Block>();
   private observer!: IntersectionObserver;
   private picking = false;
+  /** The row that each drawn line shows. */
+  private lineRows = new WeakMap<Element, number>();
 
   private top!: HTMLElement;
   private list!: HTMLElement;
@@ -469,6 +471,7 @@ export class ReviewView extends ItemView {
       if (words && !has("added")) state += " has-only-removed";
       const line = parent.createDiv(`botre-review-line ${state}`);
       lines[index] = line;
+      this.lineRows.set(line, index);
       if (editable && after) line.addClass("is-editable");
       const commented = input?.kind === "comment" && input.quote !== null && commentRow >= 0;
       if (commented && index <= commentRow && index > commentRow - lineCount(input.quote))
@@ -548,7 +551,7 @@ export class ReviewView extends ItemView {
     }
     const indexOf = (target: EventTarget | null) => {
       const line = target instanceof Element && target.closest<HTMLElement>(".botre-review-line");
-      return line ? lines.indexOf(line) : -1;
+      return line ? (this.lineRows.get(line) ?? -1) : -1;
     };
 
     body.addEventListener("pointermove", (event) => {
@@ -624,8 +627,9 @@ export class ReviewView extends ItemView {
       if (y < top + 60) list.scrollTop -= 12;
       else if (y > bottom - 60) list.scrollTop += 12;
       const row = document.elementFromPoint(x, y)?.closest<HTMLElement>(".botre-review-line");
-      const at = row ? lines.indexOf(row) : -1;
-      if (at >= 0 && at !== end && reaches(at)) {
+      const at = row ? (this.lineRows.get(row) ?? -1) : -1;
+      // The mouse can be over a line of another note.
+      if (at >= 0 && lines[at] === row && at !== end && reaches(at)) {
         end = at;
         mark();
       }
