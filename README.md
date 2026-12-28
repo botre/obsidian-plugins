@@ -16,6 +16,7 @@ Personal Obsidian plugins and theme. Heavy libraries load only when a note needs
 | [Dictation](#dictation)                   | Types what you say while you hold Space     |
 | [Tidy](#tidy)                             | Deletes empty notes and folders             |
 | [YouTube](#youtube)                       | Plays YouTube links beside the note         |
+| [Database](#database)                     | Browses, adds to and logs in SQLite files   |
 
 ## Plot
 
@@ -225,6 +226,7 @@ the left sidebar, next to the file explorer, where the changed notes are listed.
 | `c`     | Commits what is staged                                     |
 | `p`     | Pushes                                                     |
 
+- When you close the review or go to another tab, the sidebar goes back to the file explorer.
 - Notes are listed under their folders. On a folder, `Space` stages everything in it. `h` and `l` fold and unfold it.
 - Staging means you have read it. When a note changes after that, only the new edits come back.
 - In a note of more than 100 lines, unchanged parts are hidden, except for three lines around each change. Click
@@ -310,6 +312,60 @@ captions stay readable, and the video stays mirrored in full screen.
 - Setting B starts the loop at once. Without an A, it loops from the start.
 - The pane keeps one video at a time. It stays flipped for the next one, until you flip it back.
 - It is for desktop only. When YouTube will not play a video here, the pane says so and links to the browser.
+
+## Database
+
+Click a `.db` file in the file explorer, or the database button in the ribbon, to browse a SQLite database. Search,
+pick a type, and click a heading to sort. A third click goes back to the usual order. **Add** makes a new row, and
+warns when it is already there.
+
+Every table and view shows up by itself, and new ones need no setup. Three names mean something:
+
+| Name                | What it does                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| a column `type`     | Becomes the buttons above the list                                  |
+| a column `date`     | Puts the newest first, by year, unless the table has a log          |
+| a column `title`    | Comes first. Without one, `name` does                               |
+| a table `media_log` | Logs the rows of `media`, through the columns `media_id` and `date` |
+
+A row with a log has a `+`, which logs it for today. Right-click the row to log it for yesterday. A log entry is a date
+or only a year, and rows are grouped by the year of the last one.
+
+- Changing or deleting a row takes SQL, such as with `sqlite3 data.db`. An open tab shows the result at once.
+- It is for desktop only.
+
+### Git
+
+Git cannot compare a binary file, so ignore the database and commit a text copy. Start one beside it:
+
+```sh
+printf '%s\n' '*.db' '*.db-*' >> .gitignore
+sqlite3 data.db .dump > data.sql
+```
+
+The plugin then refreshes the copy after every change, which needs `sqlite3`. It leaves a database without a copy alone.
+To catch changes made while Obsidian is closed, save this as `.git/hooks/pre-commit` and run `chmod +x` on it:
+
+```sh
+#!/bin/sh
+# Refreshes the text copy of the database, so that every commit holds its latest state.
+# The Database plugin does the same after each change. This also catches changes made elsewhere.
+set -e
+[ -s data.db ] || exit 0
+# A dump of a damaged database can look complete, so check it first.
+if [ "$(sqlite3 -readonly data.db 'PRAGMA integrity_check' 2>&1)" != ok ]; then
+  echo "data.db is damaged. Restore it from data.sql, or commit with --no-verify" >&2
+  exit 1
+fi
+new=$(mktemp)
+trap 'rm -f "$new"' EXIT
+# To a temporary file first, so that a failure cannot leave half a copy.
+sqlite3 -readonly data.db .dump > "$new"
+cmp -s "$new" data.sql || cat "$new" > data.sql
+git add data.sql
+```
+
+After a clone, run `Database: Rebuild from the text copy`.
 
 ## Development
 

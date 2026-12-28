@@ -1,4 +1,12 @@
-import { debounce, FileSystemAdapter, MarkdownView, Notice, Plugin, SuggestModal } from "obsidian";
+import {
+  debounce,
+  FileSystemAdapter,
+  MarkdownView,
+  Notice,
+  Plugin,
+  SuggestModal,
+  type WorkspaceLeaf,
+} from "obsidian";
 import { replaceLine } from "./diff.ts";
 import {
   afterDiscard,
@@ -58,6 +66,8 @@ export default class ReviewPlugin extends Plugin {
   foldedFolders = new Set<string>();
   busy = "";
   private opening = false;
+  /** Whether the review was on screen when last checked. */
+  private reviewing = false;
   private undos: Undo[] = [];
   /** Steps that were taken but have not reached Git yet. */
   pending = 0;
@@ -110,8 +120,24 @@ export default class ReviewPlugin extends Plugin {
     this.registerEvent(
       workspace.on("active-leaf-change", (leaf) => {
         if (leaf?.view.getViewType() === LIST && !this.opening) void this.openReview();
+        this.leaveList();
       }),
     );
+    this.registerEvent(workspace.on("layout-change", () => this.leaveList()));
+    this.leaveList();
+  }
+
+  /** Goes back to the file explorer once the review is closed or behind another tab. */
+  private leaveList() {
+    if (this.opening) return;
+    const before = this.reviewing;
+    this.reviewing = Boolean(this.page);
+    if (!before || this.reviewing) return;
+    const { workspace } = this.app;
+    const [files] = workspace.getLeavesOfType("file-explorer");
+    const list = workspace.getLeavesOfType(LIST).find((leaf) => leaf.parent === files?.parent);
+    // Someone who went to another sidebar tab, such as search, stays there.
+    if (list && isInFront(list)) showTab(files);
   }
 
   private views() {
@@ -415,6 +441,26 @@ export default class ReviewPlugin extends Plugin {
     });
   }
 }
+
+/** The tabs of a sidebar. Obsidian has these, but leaves them out of its types. */
+interface Tabs {
+  children: WorkspaceLeaf[];
+  currentTab: number;
+  selectTab(leaf: WorkspaceLeaf): void;
+}
+
+function tabsOf(leaf: WorkspaceLeaf): Tabs | null {
+  const tabs = leaf.parent as unknown as Partial<Tabs>;
+  return Array.isArray(tabs.children) && typeof tabs.selectTab === "function" ? (tabs as Tabs) : null;
+}
+
+function isInFront(leaf: WorkspaceLeaf) {
+  const tabs = tabsOf(leaf);
+  return tabs?.children[tabs.currentTab] === leaf;
+}
+
+/** Unlike `revealLeaf`, this neither opens a closed sidebar nor takes the focus. */
+const showTab = (leaf: WorkspaceLeaf) => tabsOf(leaf)?.selectTab(leaf);
 
 const nameOf = (entries: Entry[]) => (entries.length === 1 ? entries[0].name : `${entries.length} notes`);
 

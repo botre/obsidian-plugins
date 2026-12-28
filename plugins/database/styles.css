@@ -1,0 +1,167 @@
+.workspace-leaf-content .view-content.botre-database {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+}
+
+.botre-database-top {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-4);
+}
+
+.botre-database-top input[type="search"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.botre-database-count {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-normal);
+  white-space: nowrap;
+}
+
+.botre-database-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+  padding: 0 var(--size-4-4) var(--size-4-2);
+}
+
+.botre-database-types button {
+  gap: var(--size-4-1);
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.botre-database-types button:hover {
+  background: var(--background-modifier-hover);
+}
+
+.botre-database-types button[aria-pressed="true"],
+.botre-database-types button[aria-pressed="true"] * {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.botre-database-list {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  contain: strict;
+  /* Otherwise the browser moves the list itself when rows are swapped. */
+  overflow-anchor: none;
+  padding: 0 var(--size-4-4) var(--size-4-8);
+  border-top: 1px solid var(--divider-color);
+}
+
+/* Fixed widths and heights, so that the rows on screen can be drawn without the others. */
+.botre-database-list table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.botre-database-list tbody :is(td, th):not(.botre-database-space) {
+  overflow: hidden;
+  height: calc(var(--line-height-normal) * 1em + var(--size-4-3));
+  padding-block: 0;
+  line-height: var(--line-height-tight);
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.botre-database-list td.botre-database-space {
+  height: 0;
+  padding: 0;
+  border: 0;
+}
+
+.botre-database-list :is(th, td) {
+  padding: var(--size-4-1) var(--size-4-2);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.botre-database-list thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--background-primary);
+  white-space: nowrap;
+}
+
+.botre-database-list thead button {
+  --icon-size: var(--icon-xs);
+  gap: var(--size-4-1);
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.botre-database-list thead button span {
+  display: flex;
+}
+
+.botre-database-group th {
+  font-weight: var(--font-semibold);
+}
+
+.botre-database-group .botre-database-count {
+  margin-inline-start: var(--size-4-2);
+}
+
+.botre-database-row > td {
+  border-top: 1px solid var(--divider-color);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.botre-database-row > td.botre-database-title {
+  color: var(--text-normal);
+}
+
+.botre-database-row:hover > td {
+  background: var(--background-modifier-hover);
+}
+
+.botre-database-row .clickable-icon {
+  --icon-size: var(--icon-s);
+  height: auto;
+  margin-inline-start: auto;
+  padding: var(--size-2-1);
+}
+
+.botre-database-empty {
+  padding: var(--size-4-8);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.botre-database-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.modal .botre-database-types {
+  justify-content: flex-end;
+  padding: 0;
+}
