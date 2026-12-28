@@ -1,0 +1,9 @@
+{
+  "id": "botre-database",
+  "name": "Database",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "description": "Browses, adds to and logs in SQLite databases, and keeps a text copy for Git.",
+  "author": "Botre",
+  "isDesktopOnly": true
+}
